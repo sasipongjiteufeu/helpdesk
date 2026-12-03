@@ -1,0 +1,318 @@
+{
+  "base": "93033d4",
+  "head": "e44d5bc",
+  "rule": "Named function declarations, class methods and named arrow/function variables in changed application TS/TSX; excludes constructors, anonymous callbacks, tests, tooling and config.",
+  "counts": {
+    "เพิ่ม": 15,
+    "แก้ไข": 35,
+    "ลบ": 1
+  },
+  "rows": [
+    {
+      "change": "แก้ไข",
+      "file": "backend/src/auth/auth.controller.ts",
+      "name": "AuthController.googleAuth",
+      "line": 12
+    },
+    {
+      "change": "แก้ไข",
+      "file": "backend/src/auth/auth.controller.ts",
+      "name": "AuthController.getMe",
+      "line": 16
+    },
+    {
+      "change": "แก้ไข",
+      "file": "backend/src/auth/auth.controller.ts",
+      "name": "AuthController.logout",
+      "line": 89
+    },
+    {
+      "change": "ลบ",
+      "file": "backend/src/auth/auth.controller.ts",
+      "name": "AuthController.debugSession",
+      "line": 32
+    },
+    {
+      "change": "เพิ่ม",
+      "file": "backend/src/auth/google-login.guard.ts",
+      "name": "GoogleLoginGuard.getAuthenticateOptions",
+      "line": 6
+    },
+    {
+      "change": "เพิ่ม",
+      "file": "backend/src/auth/mysql-session.store.ts",
+      "name": "MysqlSessionStore.initialize",
+      "line": 21
+    },
+    {
+      "change": "เพิ่ม",
+      "file": "backend/src/auth/mysql-session.store.ts",
+      "name": "MysqlSessionStore.get",
+      "line": 35
+    },
+    {
+      "change": "เพิ่ม",
+      "file": "backend/src/auth/mysql-session.store.ts",
+      "name": "MysqlSessionStore.set",
+      "line": 46
+    },
+    {
+      "change": "เพิ่ม",
+      "file": "backend/src/auth/mysql-session.store.ts",
+      "name": "MysqlSessionStore.destroy",
+      "line": 55
+    },
+    {
+      "change": "เพิ่ม",
+      "file": "backend/src/auth/mysql-session.store.ts",
+      "name": "MysqlSessionStore.close",
+      "line": 60
+    },
+    {
+      "change": "เพิ่ม",
+      "file": "backend/src/auth/security.ts",
+      "name": "sessionSecret",
+      "line": 4
+    },
+    {
+      "change": "เพิ่ม",
+      "file": "backend/src/auth/security.ts",
+      "name": "originProtection",
+      "line": 14
+    },
+    {
+      "change": "เพิ่ม",
+      "file": "backend/src/auth/session-cookie.ts",
+      "name": "sessionCookieOptions",
+      "line": 5
+    },
+    {
+      "change": "แก้ไข",
+      "file": "backend/src/cache/app-cache.service.ts",
+      "name": "AppCacheService.set",
+      "line": 28
+    },
+    {
+      "change": "แก้ไข",
+      "file": "backend/src/main.ts",
+      "name": "bootstrap",
+      "line": 14
+    },
+    {
+      "change": "แก้ไข",
+      "file": "backend/src/role/role.controller.ts",
+      "name": "RoleController.assignRole",
+      "line": 15
+    },
+    {
+      "change": "แก้ไข",
+      "file": "backend/src/role/role.controller.ts",
+      "name": "RoleController.removeRoleFromUserByEmail",
+      "line": 22
+    },
+    {
+      "change": "แก้ไข",
+      "file": "backend/src/ticket/ticket.controller.ts",
+      "name": "TicketController.create",
+      "line": 41
+    },
+    {
+      "change": "แก้ไข",
+      "file": "backend/src/ticket/ticket.controller.ts",
+      "name": "TicketController.findAll",
+      "line": 54
+    },
+    {
+      "change": "แก้ไข",
+      "file": "backend/src/ticket/ticket.controller.ts",
+      "name": "TicketController.findAllPublicPost",
+      "line": 61
+    },
+    {
+      "change": "แก้ไข",
+      "file": "backend/src/ticket/ticket.controller.ts",
+      "name": "TicketController.findAllPublic",
+      "line": 70
+    },
+    {
+      "change": "แก้ไข",
+      "file": "backend/src/ticket/ticket.controller.ts",
+      "name": "TicketController.findAllMine",
+      "line": 84
+    },
+    {
+      "change": "แก้ไข",
+      "file": "backend/src/ticket/ticket.controller.ts",
+      "name": "TicketController.getPicture",
+      "line": 205
+    },
+    {
+      "change": "แก้ไข",
+      "file": "backend/src/ticket/ticket.controller.ts",
+      "name": "TicketController.getImage",
+      "line": 222
+    },
+    {
+      "change": "แก้ไข",
+      "file": "backend/src/ticket/ticket.controller.ts",
+      "name": "TicketController.createMessage",
+      "line": 264
+    },
+    {
+      "change": "แก้ไข",
+      "file": "backend/src/ticket/ticket.controller.ts",
+      "name": "TicketController.getMessageAttachment",
+      "line": 301
+    },
+    {
+      "change": "แก้ไข",
+      "file": "backend/src/ticket/ticket.controller.ts",
+      "name": "TicketController.update",
+      "line": 359
+    },
+    {
+      "change": "แก้ไข",
+      "file": "backend/src/ticket/ticket.controller.ts",
+      "name": "TicketController.assign",
+      "line": 373
+    },
+    {
+      "change": "แก้ไข",
+      "file": "backend/src/ticket/ticket.controller.ts",
+      "name": "TicketController.changeStatus",
+      "line": 381
+    },
+    {
+      "change": "แก้ไข",
+      "file": "backend/src/ticket/ticket.service.ts",
+      "name": "TicketService.findAllPublicPost",
+      "line": 389
+    },
+    {
+      "change": "แก้ไข",
+      "file": "backend/src/ticket/ticket.service.ts",
+      "name": "TicketService.findAllPublic",
+      "line": 452
+    },
+    {
+      "change": "แก้ไข",
+      "file": "backend/src/ticket/ticket.service.ts",
+      "name": "TicketService.updateFor",
+      "line": 844
+    },
+    {
+      "change": "แก้ไข",
+      "file": "backend/src/ticket/ticket.service.ts",
+      "name": "TicketService.assign",
+      "line": 889
+    },
+    {
+      "change": "แก้ไข",
+      "file": "backend/src/ticket/ticket.service.ts",
+      "name": "TicketService.changeStatusFor",
+      "line": 1239
+    },
+    {
+      "change": "เพิ่ม",
+      "file": "backend/src/ticket/upload-safety.ts",
+      "name": "detectedType",
+      "line": 6
+    },
+    {
+      "change": "เพิ่ม",
+      "file": "backend/src/ticket/upload-safety.ts",
+      "name": "safeFileHeaders",
+      "line": 19
+    },
+    {
+      "change": "เพิ่ม",
+      "file": "backend/src/ticket/upload-safety.ts",
+      "name": "UploadSafetyInterceptor.intercept",
+      "line": 30
+    },
+    {
+      "change": "เพิ่ม",
+      "file": "backend/src/ticket/upload-safety.ts",
+      "name": "UploadSafetyInterceptor.intercept.cleanup",
+      "line": 32
+    },
+    {
+      "change": "แก้ไข",
+      "file": "frontend/src/App.tsx",
+      "name": "App",
+      "line": 18
+    },
+    {
+      "change": "แก้ไข",
+      "file": "frontend/src/components/AppHeader.tsx",
+      "name": "AppHeader",
+      "line": 10
+    },
+    {
+      "change": "แก้ไข",
+      "file": "frontend/src/components/AppHeaderBackend.tsx",
+      "name": "AppHeaderBackend",
+      "line": 18
+    },
+    {
+      "change": "แก้ไข",
+      "file": "frontend/src/components/AppHeaderBackend.tsx",
+      "name": "AppHeaderBackend.logout",
+      "line": 24
+    },
+    {
+      "change": "เพิ่ม",
+      "file": "frontend/src/components/AppSidebar.tsx",
+      "name": "AppSidebar",
+      "line": 8
+    },
+    {
+      "change": "เพิ่ม",
+      "file": "frontend/src/components/ServiceAnnouncement.tsx",
+      "name": "ServiceAnnouncement",
+      "line": 1
+    },
+    {
+      "change": "แก้ไข",
+      "file": "frontend/src/pages/AgentTicketPage.tsx",
+      "name": "AgentTicketsPage",
+      "line": 153
+    },
+    {
+      "change": "แก้ไข",
+      "file": "frontend/src/pages/Forbidden.tsx",
+      "name": "Forbidden",
+      "line": 2
+    },
+    {
+      "change": "แก้ไข",
+      "file": "frontend/src/pages/Home.tsx",
+      "name": "Home",
+      "line": 29
+    },
+    {
+      "change": "แก้ไข",
+      "file": "frontend/src/pages/User.tsx",
+      "name": "UserTicketsPage",
+      "line": 97
+    },
+    {
+      "change": "แก้ไข",
+      "file": "frontend/src/pages/UserCreateTicketPage.tsx",
+      "name": "UserCreateTicketPage",
+      "line": 12
+    },
+    {
+      "change": "แก้ไข",
+      "file": "frontend/src/pages/UserTicketInfoPage.tsx",
+      "name": "UserTicketInfoPage",
+      "line": 41
+    },
+    {
+      "change": "แก้ไข",
+      "file": "frontend/src/pages/Welcome.tsx",
+      "name": "Welcome",
+      "line": 2
+    }
+  ]
+}

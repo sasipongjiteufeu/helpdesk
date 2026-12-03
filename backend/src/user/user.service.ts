@@ -8,23 +8,29 @@ import { Repository } from 'typeorm';
 import { RoleEnum } from 'src/role/entities/role.enum';
 import { UUID } from 'crypto';
 
+/** User lookups and Google-login account creation. */
 @Injectable()
 export class UserService {
   constructor(
+    // User table.
     @InjectRepository(User) private usersRepository: Repository<User>,
+    // Role table (to attach the default role).
     @InjectRepository(Role) private rolesRepository: Repository<Role>,
   ) { }
 
+  /** Finds a user by id together with their roles (used to restore the session user); null if none. */
   async findByIdWithRoles(id: string) {
     return this.usersRepository.findOne({
       where: { id },
       relations: ['roles'],
     })
   }
+  /** Finds a user by e-mail WITHOUT roles; null if none. */
   async findByEmail(email: string) {
     return this.usersRepository.findOne({ where: { email } });
   }
 
+  /** Finds a user by e-mail together with their roles; null if none. */
   async findByEmailWithRoles(email: string) {
     return this.usersRepository.findOne({
       where: { email },
@@ -32,6 +38,7 @@ export class UserService {
     });
   }
 
+  /** Returns the USER role row, creating it if the roles table does not have it yet. */
   private async getOrCreateDefaultRole(): Promise<Role> {
     let role = await this.rolesRepository.findOne({ where: { name: RoleEnum.USER } });
     if (!role) {
@@ -41,6 +48,13 @@ export class UserService {
     return role;
   }
 
+  /**
+   * Called on every Google login. Only university e-mail domains are accepted (@sru.ac.th,
+   * @student.sru.ac.th, @creditbank.sru.ac.th), otherwise throws 401. An existing user gets their
+   * provider id, name and avatar refreshed (and the USER role if they have none); an unknown e-mail
+   * creates a new user with the USER role.
+   * `email`/`providerId`/`name`/`avatarUrl` come from the Google profile.
+   */
   async findOrCreateGoogleUser(
     email: string,
     providerId: string,
@@ -48,6 +62,7 @@ export class UserService {
     avatarUrl?: string | null,
   ) {
   
+  // True when the e-mail belongs to an allowed university domain.
   const allowed =
     email?.endsWith('@sru.ac.th') ||
     email?.endsWith('@student.sru.ac.th')||
@@ -56,6 +71,7 @@ export class UserService {
   if (!allowed) {
     throw new UnauthorizedException('Unauthorized domain');
   } //check if that use @sru.ac.th Doman?
+    // Existing account for this e-mail, if any.
     let user = await this.findByEmailWithRoles(email);
 
     if (user) {
@@ -74,6 +90,7 @@ export class UserService {
 
       // ensure USER role at least
       if (!user.roles || user.roles.length === 0) {
+        // The USER role.
         const defaultRole = await this.getOrCreateDefaultRole();
         user.roles = [defaultRole];
       }
@@ -82,7 +99,9 @@ export class UserService {
     }
 
     // no user yet → create from Google info
+    // The USER role for the new account.
     const defaultRole = await this.getOrCreateDefaultRole();
+    // New, not yet saved user.
     const newUser = this.usersRepository.create({
       email,
       provider: 'google',
@@ -94,7 +113,12 @@ export class UserService {
     return await this.usersRepository.save(newUser);
   }
 
+  /**
+   * Lists all users with the AGENT role (sorted by name, then e-mail), optionally filtered by a text that
+   * must appear in the name or e-mail. Used to pick ticket collaborators.
+   */
   async listAgents(search?: string) {
+    // Query: users joined with their AGENT role.
     const qb = this.usersRepository
       .createQueryBuilder('user')
       .innerJoinAndSelect('user.roles', 'role')
@@ -102,6 +126,7 @@ export class UserService {
       .orderBy('user.name', 'ASC')
       .addOrderBy('user.email', 'ASC');
 
+    // Trimmed search text.
     const term = search?.trim();
     if (term) {
       qb.andWhere('(LOWER(user.name) LIKE :q OR LOWER(user.email) LIKE :q)', {
@@ -109,6 +134,7 @@ export class UserService {
       });
     }
 
+    // Matching agents.
     const users = await qb.getMany();
 
     return users.map((user) => ({

@@ -2,11 +2,16 @@ import { TicketRating } from "../lib/api";
 import { formatDateTime } from "./helpdesk-ui";
 import RatingStars from "./RatingStars";
 
+// Props: the ticket's rating (if any) and whether the ticket is resolved.
 interface TicketRatingReadOnlyProps {
   rating?: TicketRating | null;
   resolved?: boolean;
 }
 
+/**
+ * Read-only box (for agents/admins) showing the user's rating, comment, time and author, or a notice that the user
+ * has not rated yet. Hidden while the ticket is not resolved and has no rating.
+ */
 export default function TicketRatingReadOnly({
   rating,
   resolved = false,

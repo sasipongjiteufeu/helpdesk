@@ -6,8 +6,10 @@ import { useRequireAuth } from "../hooks/useRequireAuth";
 import { API_BASE, cachedJsonFetch } from "../lib/api";
 import { MobileCardListSkeleton, PageSkeleton, TableSkeleton } from "../components/Skeleton";
 
+// The three ticket statuses (same values as the backend).
 type TicketStatus = "OPEN" | "IN_PROGRESS" | "RESOLVED";
 
+// A ticket as shown on the public queue page (only the safe fields the public API returns).
 interface Ticket {
   id: number;
   title: string;
@@ -18,22 +20,34 @@ interface Ticket {
   resolvedAt?: string | null;
 }
 
+// Thai label shown for each status.
 const STATUS_LABELS: Record<TicketStatus, string> = {
   OPEN: "รอดำเนินการ",
   IN_PROGRESS: "กำลังดำเนินการ",
   RESOLVED: "ปิดแล้ว",
 };
 
+// How many tickets are shown per page in the table.
 const ITEMS_PER_PAGE = 20;
 
+/**
+ * Public home page (/): shows the live queue of open/in-progress tickets (plus those resolved today)
+ * with today's counters. Visible without logging in; refreshes itself every 5 minutes.
+ */
 export default function Home() {
+  // Tickets loaded from the public API (up to 100).
   const [tickets, setTickets] = useState<Ticket[]>([]);
+  // True while the list is loading.
   const [loading, setLoading] = useState(true);
+  // Error message shown in a red box when loading fails.
   const [error, setError] = useState<string | null>(null);
 
+  // Logged-in user (may be null) and whether the auth check is still running.
   const { user, loading: authLoading } = useRequireAuth();
+  // Current page of the table (1-based).
   const [page, setPage] = useState(1);
 
+  /** Fetches the public ticket list (POST /tickets/public, page 1, up to 100; cached 20 s) into `tickets`. */
   async function loadTickets() {
     try {
       setLoading(true);
@@ -44,6 +58,7 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ page: 1, limit: 100 }),
       }, 20);
+      // Tickets from the response (empty list if missing).
       const items: Ticket[] = data.items ?? [];
       setTickets(items);
     } catch (e: any) {
@@ -56,12 +71,14 @@ export default function Home() {
 
   useEffect(() => {
     loadTickets();
+    // Reload every 300000 ms (5 minutes); stopped when the page is left.
     const intervalId = setInterval(() => {
       loadTickets();
     }, 300000);
     return () => clearInterval(intervalId);
   }, []);
 
+  // Number of pages needed for the loaded tickets (at least 1).
   const totalPages = useMemo(
     () => Math.max(1, Math.ceil(tickets.length / ITEMS_PER_PAGE)),
     [tickets.length],
@@ -71,12 +88,15 @@ export default function Home() {
     if (page > totalPages) setPage(totalPages);
   }, [page, totalPages]);
 
+  // The tickets of the current page only.
   const paginatedTickets = useMemo(() => {
     const start = (page - 1) * ITEMS_PER_PAGE;
     return tickets.slice(start, start + ITEMS_PER_PAGE);
   }, [tickets, page]);
 
+  // Number of tickets created today that are IN_PROGRESS.
   const todayActiveCount = useMemo(() => {
+    // Today's date as text, used to compare days.
     const today = new Date().toDateString();
     return tickets.filter(
       (t) =>
@@ -85,7 +105,9 @@ export default function Home() {
     ).length;
   }, [tickets]);
 
+  // Number of tickets created today that are still OPEN (waiting).
   const todaywaitingCount = useMemo(() => {
+    // Today's date as text, used to compare days.
     const today = new Date().toDateString();
     return tickets.filter(
       (t) =>
@@ -94,9 +116,12 @@ export default function Home() {
     ).length;
   }, [tickets]);
 
+  /** Colored pill showing a status's Thai label (amber = waiting, blue = in progress, green = closed). */
   function StatusBadge({ status }: { status: TicketStatus }) {
+    // Classes shared by every badge.
     const base =
       "inline-flex min-w-fit shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold leading-none shadow-sm";
+    // Classes of the small colored dot inside the badge.
     const dot = "inline-block h-2.5 w-2.5 shrink-0 rounded-full";
 
     switch (status) {
@@ -123,6 +148,7 @@ export default function Home() {
     }
   }
 
+  /** Formats an ISO date as a Thai short date + time in Bangkok time, e.g. "2 ธ.ค. 2569 14:05". */
   function formatDate(dateString: string): string {
     const date = new Date(dateString);
     return date.toLocaleString("th-TH", {

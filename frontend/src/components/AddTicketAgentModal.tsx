@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { MdClose, MdPersonAdd, MdSearch } from "react-icons/md";
 import { addTicketAgents, AgentUserOption, fetchAgentUsers, TicketParticipant } from "../lib/api";
 
+// Props: `open` = visible, `ticketId` = ticket to add collaborators to, `primaryAgentId` = main assigned agent (hidden from the list),
+// `existingParticipants` = collaborators already added, `onClose` = close the popup, `onAdded` = called after an agent was added.
 interface AddTicketAgentModalProps {
   open: boolean;
   ticketId: string | number;
@@ -11,6 +13,10 @@ interface AddTicketAgentModalProps {
   onAdded: () => void;
 }
 
+/**
+ * Popup where the assigned agent searches the AGENT users (by name or e-mail) and adds them as collaborators on the ticket.
+ * Agents already added show "เพิ่มแล้ว"; the primary agent is not listed.
+ */
 export default function AddTicketAgentModal({
   open,
   ticketId,
@@ -19,12 +25,18 @@ export default function AddTicketAgentModal({
   onClose,
   onAdded,
 }: AddTicketAgentModalProps) {
+  // Text typed in the search box.
   const [search, setSearch] = useState("");
+  // Agents returned by the search.
   const [agents, setAgents] = useState<AgentUserOption[]>([]);
+  // True while the agent list loads.
   const [loading, setLoading] = useState(false);
+  // Id of the agent currently being added (shows "กำลังเพิ่ม...").
   const [addingId, setAddingId] = useState<string | null>(null);
+  // Error message shown in red, or null.
   const [error, setError] = useState<string | null>(null);
 
+  // Ids of agents who are already collaborators.
   const activeParticipantIds = useMemo(
     () => new Set(existingParticipants.map((item) => item.agent?.id).filter(Boolean) as string[]),
     [existingParticipants],
@@ -33,11 +45,14 @@ export default function AddTicketAgentModal({
   useEffect(() => {
     if (!open) return;
 
+    // Set to true on cleanup so an outdated response is ignored.
     let cancelled = false;
+    // Waits 250 ms after the last keystroke before searching (debounce).
     const timer = window.setTimeout(async () => {
       try {
         setLoading(true);
         setError(null);
+        // Agents matching the search text.
         const data = await fetchAgentUsers(search);
         if (!cancelled) setAgents(data);
       } catch (e: any) {
@@ -64,6 +79,7 @@ export default function AddTicketAgentModal({
 
   if (!open) return null;
 
+  /** Adds one agent as a collaborator and tells the parent so it can reload the participants. */
   async function handleAdd(agentId: string) {
     try {
       setAddingId(agentId);
@@ -77,6 +93,7 @@ export default function AddTicketAgentModal({
     }
   }
 
+  // Agents to display: everyone except the primary assigned agent.
   const visibleAgents = agents.filter((agent) => agent.id !== primaryAgentId);
 
   return (
@@ -129,6 +146,7 @@ export default function AddTicketAgentModal({
           ) : (
             <ul className="space-y-2">
               {visibleAgents.map((agent) => {
+                // True when this agent is already a collaborator.
                 const alreadyAdded = activeParticipantIds.has(agent.id);
                 return (
                   <li

@@ -1,6 +1,11 @@
 import { MigrationInterface, QueryRunner } from "typeorm";
 
+/**
+ * Creates the `roles` table, inserts the three roles (USER, AGENT, ADMIN) and creates the
+ * `user_roles` join table that links users to roles. The `down` step is intentionally empty.
+ */
 export class InitRoles1762742271570 implements MigrationInterface {
+    // Migration name recorded by TypeORM.
     name = 'InitRoles1762742271570';
 
     public async up(queryRunner: QueryRunner): Promise<void> {

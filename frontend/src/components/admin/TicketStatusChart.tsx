@@ -1,18 +1,23 @@
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { StatusStats } from "../../lib/adminStatsApi";
 
+// Props: ticket counts per status.
 interface TicketStatusChartProps {
   stats: StatusStats;
 }
 
+// Slice colors: yellow = waiting, blue = in progress, green = closed.
 const COLORS = ["#facc15", "#3b82f6", "#22c55e"];
 
+/** Donut chart of how many tickets are in each status, with a legend. */
 export default function TicketStatusChart({ stats }: TicketStatusChartProps) {
+  // Slices of the donut.
   const data = [
     { name: "รอดำเนินการ", value: stats.OPEN ?? 0 },
     { name: "กำลังดำเนินการ", value: stats.IN_PROGRESS ?? 0 },
     { name: "ปิดแล้ว", value: stats.RESOLVED ?? 0 },
   ];
+  // All tickets in the range.
   const total = data.reduce((sum, item) => sum + item.value, 0);
 
   return (

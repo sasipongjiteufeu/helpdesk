@@ -88,3 +88,50 @@ button:not(:disabled), select { cursor: pointer; }
   .helpdesk-app:has(.app-sidebar) { padding: 0; }
 }
 
+
+/* ---- Repair form report (ใบแจ้งซ่อม): screen preview + A4 print ---- */
+.repair-report-page { min-height: 100dvh; background: #e5e9f0; padding: 24px 12px 48px; color: #111; }
+.rf-toolbar { max-width: 210mm; margin: 0 auto 12px; display: flex; justify-content: space-between; gap: 8px; }
+.rf-toolbar button { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; font-size: 14px; font-weight: 600; }
+.rf-toolbar .rf-primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+.rf-toolbar .rf-primary:disabled { background: #94a3b8; border-color: #94a3b8; }
+.rf-notice { max-width: 210mm; margin: 0 auto 12px; padding: 10px 14px; border-radius: 10px; background: #fff7e6; border: 1px solid #f0d59a; color: #7a4b00; font-size: 14px; }
+.rf-notice.rf-danger, .rf-fingerprint.rf-danger { color: #b91c1c; }
+.rf-notice.rf-danger { background: #fef2f2; border-color: #fecaca; }
+.repair-sheet { width: 210mm; min-height: 297mm; box-sizing: border-box; margin: 0 auto; padding: 12mm 13mm 10mm; background: #fff; box-shadow: 0 6px 24px #0f172a22; font-family: 'Sarabun', 'Kanit', sans-serif; font-size: 13.5px; line-height: 1.55; }
+.repair-sheet small { font-size: 11px; color: #333; }
+.rf-header { width: 100%; border-collapse: collapse; }
+.rf-header td { border: 1px solid #333; padding: 3px 8px; vertical-align: middle; font-size: 13px; }
+.rf-header .rf-logo { width: 33%; text-align: center; }
+.rf-header .rf-logo img { max-height: 58px; max-width: 100%; }
+.rf-salutation { margin: 6px 0 4px 24px; font-size: 14px; }
+.rf-box { border: 1px solid #333; }
+.rf-bar { background: #e4e4e4; border-top: 1px solid #333; border-bottom: 1px solid #333; padding: 2px 6px; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.rf-box > .rf-bar:first-child { border-top: none; }
+.rf-body { padding: 4px 8px 6px; }
+.rf-line { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
+.rf-label { white-space: nowrap; }
+.rf-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.rf-blank { flex: 1; min-width: 0; display: inline-block; border-bottom: 1px dotted #444; padding: 0 4px; min-height: 1.45em; overflow-wrap: anywhere; color: #0b2a6f; }
+.rf-checks { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; padding-left: 60px; }
+.rf-check.rf-wide { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 4px; }
+.rf-box-mark { font-size: 15px; }
+.rf-result { margin: 4px 0 0 24px; }
+.rf-multiline { display: block; min-height: 3.1em; white-space: pre-wrap; }
+.rf-sign { margin: 8px 0 2px auto; width: 300px; text-align: center; }
+.rf-sign > div { display: flex; align-items: baseline; justify-content: center; gap: 4px; }
+.rf-sign-blank { min-width: 180px; }
+.rf-sign-name { min-width: 220px; text-align: center; }
+.rf-sign-date { min-width: 150px; text-align: center; }
+.rf-sign-image-row { align-items: flex-end !important; }
+.rf-sign-image { height: 46px; display: inline-flex; align-items: flex-end; justify-content: center; }
+.rf-sign-image img { max-height: 46px; max-width: 180px; object-fit: contain; }
+.rf-approval { margin: 4px 0 0; font-size: 11.5px; }
+.rf-footer { margin: 6px 0 0; font-size: 11.5px; }
+.rf-fingerprint { margin: 2px 0 0; font-family: ui-monospace, Consolas, monospace; font-size: 9px; color: #444; overflow-wrap: anywhere; }
+@media print {
+  @page { size: A4; margin: 0; }
+  body, .helpdesk-app, .repair-report-page { background: #fff !important; padding: 0 !important; }
+  .no-print { display: none !important; }
+  .repair-sheet { box-shadow: none; margin: 0; min-height: auto; width: 210mm; }
+}

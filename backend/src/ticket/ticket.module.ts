@@ -20,6 +20,10 @@ import { TicketReadState } from './entities/ticket-read-state.entity';
 import { TicketTag } from './entities/ticket-tag.entity';
 import { TicketRating } from './entities/ticket-rating.entity';
 
+/**
+ * Ticket feature module: registers the ticket entities, the controller and services, and configures
+ * Multer so uploads are saved to <working dir>/uploads/tickets under a random UUID file name.
+ */
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -35,22 +39,26 @@ import { TicketRating } from './entities/ticket-rating.entity';
     ]),
     MulterModule.register({
       storage: diskStorage({
+        // Folder where uploaded files are stored (created if missing).
         destination: (req, file, cb) => {
           const uploadPath = path.join(process.cwd(), 'uploads', 'tickets');
           fs.mkdirSync(uploadPath, { recursive: true });
           cb(null, uploadPath);
         },
+        // Random file name (keeps the original extension) so uploads can never overwrite each other.
         filename: (req, file, cb) => {
           const unique = randomUUID();
           const ext = path.extname(file.originalname);
           cb(null, `${unique}${ext}`);
         },
       }),
+      // Upload limits: 5 MB per file, max 10 files, 20 text fields (64 KB each), 30 parts in total.
       limits: { fileSize: 5 * 1024 * 1024, files: 10, fields: 20, fieldSize: 64 * 1024, parts: 30 },
     }),TelegramNotifyModule
   ],
   controllers: [TicketController],
   providers: [TicketService, TicketMessageService, EmailService],
-  exports: [TicketService],
+  // TicketService is shared with other modules (e.g. the admin statistics).
+  exports: [TicketService, TicketMessageService],
 })
 export class TicketModule {}

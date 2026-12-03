@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import { TicketRating, submitTicketRating } from "../lib/api";
 import RatingStars from "./RatingStars";
 
+/** Calls `onEscape` when the Escape key is pressed, only while `enabled` is true. */
 function useEscapeKey(onEscape: () => void, enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
+    // Runs on every key press.
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") onEscape();
     }
@@ -13,6 +15,7 @@ function useEscapeKey(onEscape: () => void, enabled: boolean) {
   }, [enabled, onEscape]);
 }
 
+// Props: `open` = visible, `ticketId` = ticket to rate, `rating` = existing rating (to edit), `onClose` = close the popup, `onRated` = called with the saved rating.
 interface TicketRatingModalProps {
   open: boolean;
   ticketId?: number | string | null;
@@ -21,6 +24,10 @@ interface TicketRatingModalProps {
   onRated: (rating: TicketRating) => void;
 }
 
+/**
+ * Popup dialog for rating a ticket (stars + optional comment up to 1000 characters). Closes with the Escape key, a
+ * click outside, or "ไว้ภายหลัง" (later). Submitting saves via the API and calls `onRated` with the result.
+ */
 export default function TicketRatingModal({
   open,
   ticketId,
@@ -28,9 +35,13 @@ export default function TicketRatingModal({
   onClose,
   onRated,
 }: TicketRatingModalProps) {
+  // Chosen star count (0 = none yet).
   const [selected, setSelected] = useState(rating?.rating ?? 0);
+  // Optional comment text.
   const [comment, setComment] = useState(rating?.comment ?? "");
+  // True while the request is running.
   const [saving, setSaving] = useState(false);
+  // Error message shown in red, or null.
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -43,8 +54,10 @@ export default function TicketRatingModal({
   useEscapeKey(onClose, open);
 
   if (!open || !ticketId) return null;
+  // Ticket id with a guaranteed value (used inside the async function below).
   const resolvedTicketId = ticketId;
 
+  /** Validates the stars (1-5), saves the rating, informs the parent and closes the popup. */
   async function handleSubmit() {
     if (selected < 1 || selected > 5) {
       setError("กรุณาเลือกคะแนน 1-5 ดาว");
@@ -54,6 +67,7 @@ export default function TicketRatingModal({
     try {
       setSaving(true);
       setError(null);
+      // The rating as stored by the backend.
       const saved = await submitTicketRating(resolvedTicketId, {
         rating: selected,
         comment,

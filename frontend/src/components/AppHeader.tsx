@@ -2,12 +2,15 @@
 import { API_BASE } from '../lib/api';
 import { AuthUser } from '../hooks/useRequireAuth';
 
+// Props: the logged-in user and the title text shown next to the logo.
 interface Props {
   user: AuthUser;
   title: string; // เช่น "HelpDesk", "HelpDesk – Agent"
 }
 
+/** Top bar with the logo, page title, the user's avatar/name/e-mail and a Logout button (POST /auth/logout, then back to /). */
 export function AppHeader({ user, title }: Props) {
+  // Profile picture URL, or a default image when the user has none.
   const avatarSrc = user.avatarUrl || '/default-avatar.png'; // ใส่ default ใน public ด้วย
 
   return (

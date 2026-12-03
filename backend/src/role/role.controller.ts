@@ -6,12 +6,14 @@ import { RoleEnum } from './entities/role.enum';
 import { RoleService } from './role.service';
 import { UpdateRoleDto } from './dto/update-role.dto';
 
+/** Role management routes under /api/roles. The whole controller is ADMIN-only. */
 @Controller('roles')
 @UseGuards(AuthenticatedGuard, RolesGuard)
 @Roles(RoleEnum.ADMIN)
 export class RoleController {
   constructor(private readonly roleService: RoleService) {}
 
+  /** PATCH /roles/assign: gives the user (by e-mail) an extra role; keeps their other roles. */
   @Patch('assign')
   async assignRole(@Body() dto: UpdateRoleDto) {
     if (!dto.email || !dto.name) {
@@ -19,6 +21,7 @@ export class RoleController {
     }
     return this.roleService.addRoleToUserByEmail(dto.email, dto.name);
   }
+  /** PATCH /roles/removeRoleFromUserByEmail: takes one role away from the user (by e-mail). */
   @Patch('removeRoleFromUserByEmail')
   async removeRoleFromUserByEmail(@Body() dto:UpdateRoleDto){
     if(!dto.email || !dto.name){

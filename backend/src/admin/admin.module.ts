@@ -9,6 +9,7 @@ import { Role } from 'src/role/entities/role.entity';
 import { TicketModule } from 'src/ticket/ticket.module';
 import { TicketRating } from 'src/ticket/entities/ticket-rating.entity';
 
+/** Admin feature module: statistics and user-role management (imports TicketModule for the SLA report). */
 @Module({
   imports: [TypeOrmModule.forFeature([User, Ticket, Role, TicketRating]),TicketModule],
   controllers: [AdminController],

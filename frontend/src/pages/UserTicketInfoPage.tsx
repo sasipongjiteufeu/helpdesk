@@ -7,6 +7,7 @@ import TicketConversation from "../components/TicketConversation";
 import { useRequireAuth } from "../hooks/useRequireAuth";
 import { API_BASE, TicketRating } from "../lib/api";
 import TicketRatingPanel from "../components/TicketRatingPanel";
+import RepairFormPanel from "../components/RepairFormPanel";
 import {
   DetailField,
   ErrorBanner,
@@ -19,11 +20,13 @@ import {
 } from "../components/helpdesk-ui";
 import { PageSkeleton, TicketDetailSkeleton } from "../components/Skeleton";
 
+// Minimal info about a person attached to a ticket.
 interface TicketUserRef {
   name?: string | null;
   email?: string | null;
 }
 
+// A ticket as returned by GET /tickets/:id (fields used by this page).
 interface Ticket {
   id: number;
   title: string;
@@ -38,21 +41,35 @@ interface Ticket {
   rating?: TicketRating | null;
 }
 
+/**
+ * Ticket detail page for the owner (/user/ticket/:id): ticket data, rating panel (once resolved), attachments and the chat.
+ */
 export default function UserTicketInfoPage() {
+  // Logged-in user and whether the auth check is still running.
   const { user, loading: authLoading } = useRequireAuth();
+  // Ticket id from the URL.
   const { id } = useParams<{ id: string }>();
+  // Function to change page.
   const nav = useNavigate();
 
+  // The loaded ticket.
   const [ticket, setTicket] = useState<Ticket | null>(null);
+  // The ticket's pictures/files.
   const [attachments, setAttachments] = useState<TicketImageDto[]>([]);
+  // True while the ticket loads.
   const [loading, setLoading] = useState(true);
+  // Error message shown in a banner, or null.
   const [error, setError] = useState<string | null>(null);
+  // Bumped after a repair form action so the chat reloads and shows the posted message.
+  const [conversationKey, setConversationKey] = useState(0);
 
+  /** Loads the ticket and its images in parallel (images failing is not an error). */
   const loadTicket = useCallback(async () => {
     if (!id) return;
     try {
       setLoading(true);
       setError(null);
+      // Responses for the ticket and its images.
       const [ticketRes, imageRes] = await Promise.all([
         fetch(`${API_BASE}/tickets/${id}`, { credentials: "include" }),
         fetch(`${API_BASE}/tickets/${id}/images`, { credentials: "include" }),
@@ -134,6 +151,13 @@ export default function UserTicketInfoPage() {
                 </div>
               </section>
 
+              <RepairFormPanel
+                ticketId={ticket.id}
+                mode="user"
+                currentUser={user}
+                onChanged={() => setConversationKey((key) => key + 1)}
+              />
+
               {ticket.status === "RESOLVED" && (
                 <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                   {!ticket.rating && (
@@ -161,7 +185,7 @@ export default function UserTicketInfoPage() {
               </section>
             </div>
 
-            <TicketConversation ticketId={ticket.id} currentUser={user} />
+            <TicketConversation key={conversationKey} ticketId={ticket.id} currentUser={user} />
           </div>
         )}
       </div>

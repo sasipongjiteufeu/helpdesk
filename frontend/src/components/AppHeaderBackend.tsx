@@ -5,24 +5,33 @@ import logoSRU from "../assets/logo-sru-png.png";
 import { API_BASE } from "../lib/api";
 import AppSidebar from "./AppSidebar";
 
+// The user fields this header needs.
 interface User {
   email?: string;
   roles?: { name?: string }[];
 }
 
+// Props: the logged-in user (null when logged out) and an optional page title shown after "Helpdesk •".
 interface AppHeaderBackendProps {
   user: User | null;
   title?: string;
 }
 
+/**
+ * Main page header used on every page: logo, system name, the user's e-mail with a logout button, or a login
+ * button when logged out. It also renders the side navigation (AppSidebar).
+ */
 export default function AppHeaderBackend({ user, title }: AppHeaderBackendProps) {
 
+  // Starts the Google sign-in through the backend.
   const handleLogin = () => {
     window.location.href = `${API_BASE}/auth/google`;
   };
 
+  /** Asks for confirmation, calls POST /auth/logout, shows a success message, then reloads at "/" (which also clears in-memory caches). */
   const logout = async () => {
     try {
+      // The user's answer in the confirmation popup.
       const result = await Swal.fire({
         title: "ยืนยันการออกจากระบบ",
         text: "คุณต้องการออกจากระบบใช่ไหม?",

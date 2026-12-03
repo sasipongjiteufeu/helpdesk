@@ -2,21 +2,31 @@ import { useEffect, useState } from "react";
 import { TicketRating, submitTicketRating } from "../lib/api";
 import RatingStars from "./RatingStars";
 
+// Props: `ticketId` = ticket to rate, `rating` = existing rating (to edit), `onRated` = called with the saved rating.
 interface TicketRatingPanelProps {
   ticketId: number | string;
   rating?: TicketRating | null;
   onRated?: (rating: TicketRating) => void;
 }
 
+/**
+ * Inline (non-popup) form where the ticket owner rates a resolved ticket or edits the earlier rating:
+ * stars + optional comment up to 1000 characters.
+ */
 export default function TicketRatingPanel({
   ticketId,
   rating,
   onRated,
 }: TicketRatingPanelProps) {
+  // Chosen star count (0 = none yet).
   const [selected, setSelected] = useState(rating?.rating ?? 0);
+  // Optional comment text.
   const [comment, setComment] = useState(rating?.comment ?? "");
+  // True while the request is running.
   const [saving, setSaving] = useState(false);
+  // Error message shown in red, or null.
   const [error, setError] = useState<string | null>(null);
+  // True after a successful save (shows a thank-you message).
   const [success, setSuccess] = useState(false);
 
   useEffect(() => {
@@ -26,6 +36,7 @@ export default function TicketRatingPanel({
     setError(null);
   }, [rating]);
 
+  /** Validates the stars (1-5), saves the rating and informs the parent. */
   async function handleSubmit() {
     if (selected < 1 || selected > 5) {
       setError("กรุณาเลือกคะแนน 1-5 ดาว");
@@ -35,6 +46,7 @@ export default function TicketRatingPanel({
     try {
       setSaving(true);
       setError(null);
+      // The rating as stored by the backend.
       const saved = await submitTicketRating(ticketId, {
         rating: selected,
         comment,

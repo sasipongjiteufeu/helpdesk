@@ -1,6 +1,11 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
+/**
+ * Creates `ticket_ratings` (one rating per user per ticket, enforced by a unique index; the CHECK
+ * constraint limits the score to 1-5). `down` drops it.
+ */
 export class AddTicketRatings1782144200000 implements MigrationInterface {
+  // Migration name recorded by TypeORM.
   name = 'AddTicketRatings1782144200000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {

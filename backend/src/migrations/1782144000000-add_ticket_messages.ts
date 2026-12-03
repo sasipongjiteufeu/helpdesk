@@ -1,6 +1,11 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
+/**
+ * Creates the chat tables: `Ticket_Message` (messages of a ticket) and `Ticket_Message_Attachment`
+ * (files attached to a message). Both are deleted automatically with their parent. `down` drops them.
+ */
 export class AddTicketMessages1782144000000 implements MigrationInterface {
+  // Migration name recorded by TypeORM.
   name = 'AddTicketMessages1782144000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {

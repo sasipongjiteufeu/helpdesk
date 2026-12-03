@@ -6,6 +6,7 @@ import { User } from './entities/user.entity';
 import { Role } from 'src/role/entities/role.entity';
 import { AuthModule } from 'src/auth/auth.module';
 
+/** User feature module; exports UserService so other modules (auth) can look up/create users. */
 @Module({
   imports: [ 
       TypeOrmModule.forFeature([User, Role])], // <-- provides UserRepository & RoleRepository

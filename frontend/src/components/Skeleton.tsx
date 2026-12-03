@@ -1,9 +1,12 @@
+// "Skeleton" placeholders: grey pulsing shapes shown while data is loading, laid out like the real content.
 import React from "react";
 
+/** Joins CSS class names, skipping false/null/undefined. */
 function cx(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(" ");
 }
 
+/** Basic rounded grey block that pulses; size and shape are set with `className`. All other skeletons are built from it. */
 export function SkeletonBox({ className = "" }: { className?: string }) {
   return (
     <div
@@ -15,6 +18,7 @@ export function SkeletonBox({ className = "" }: { className?: string }) {
   );
 }
 
+/** Pill-shaped placeholder for a line of text (default h-4 w-32). */
 export function SkeletonText({
   className = "h-4 w-32",
 }: {
@@ -23,14 +27,17 @@ export function SkeletonText({
   return <SkeletonBox className={cx("rounded-full", className)} />;
 }
 
+/** Round placeholder for an avatar or icon button (default 40x40). */
 export function SkeletonCircle({ className = "h-10 w-10" }: { className?: string }) {
   return <SkeletonBox className={cx("rounded-full", className)} />;
 }
 
+/** Pill-shaped placeholder for a button (default h-10 w-32). */
 export function SkeletonButton({ className = "h-10 w-32" }: { className?: string }) {
   return <SkeletonBox className={cx("rounded-full", className)} />;
 }
 
+/** Placeholder for the page header card (logo, title lines and two buttons). */
 export function HeaderSkeleton() {
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
@@ -51,6 +58,7 @@ export function HeaderSkeleton() {
   );
 }
 
+/** Whole-page placeholder: header + `children` (or, by default, summary cards, a table and mobile cards). */
 export function PageSkeleton({ children }: { children?: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-slate-100 px-4 py-4 text-slate-900 sm:px-6 lg:px-8 xl:px-10">
@@ -68,6 +76,7 @@ export function PageSkeleton({ children }: { children?: React.ReactNode }) {
   );
 }
 
+/** Row of `count` (default 3) placeholder statistic cards. */
 export function SummaryCardsSkeleton({ count = 3 }: { count?: number }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -87,6 +96,7 @@ export function SummaryCardsSkeleton({ count = 3 }: { count?: number }) {
   );
 }
 
+/** Placeholder table with `rows` x `columns` cells (desktop only); `showHeader` adds a title area, `className` adjusts the frame. */
 export function TableSkeleton({
   rows = 6,
   columns = 6,
@@ -139,6 +149,7 @@ export function TableSkeleton({
   );
 }
 
+/** `count` (default 3) placeholder cards for the mobile list layout (hidden on desktop). */
 export function MobileCardListSkeleton({ count = 3 }: { count?: number }) {
   return (
     <div className="grid gap-3 md:hidden">
@@ -165,7 +176,9 @@ export function MobileCardListSkeleton({ count = 3 }: { count?: number }) {
   );
 }
 
+/** Placeholder for the chat panel: alternating left/right message bubbles and an input bar. */
 export function TicketConversationSkeleton() {
+  // Bubble layout: which side each bubble is on and how wide it is.
   const bubbles = [
     { side: "left", width: "w-2/3" },
     { side: "right", width: "w-1/2" },
@@ -202,6 +215,7 @@ export function TicketConversationSkeleton() {
   );
 }
 
+/** Placeholder for the ticket detail page: details grid, images and the chat panel. */
 export function TicketDetailSkeleton() {
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,0.95fr)_minmax(420px,1.05fr)]">
@@ -236,6 +250,7 @@ export function TicketDetailSkeleton() {
   );
 }
 
+/** Placeholder for the admin statistics page: filters, six summary cards, two charts and a table. */
 export function StatsDashboardSkeleton() {
   return (
     <div className="space-y-6">
@@ -260,6 +275,7 @@ export function StatsDashboardSkeleton() {
   );
 }
 
+/** Placeholder for a form page (title, inputs, textarea and buttons). */
 export function FormSkeleton() {
   return (
     <PageSkeleton>
@@ -280,6 +296,7 @@ export function FormSkeleton() {
   );
 }
 
+/** Three button-shaped placeholders for the role picker. */
 export function RoleCardsSkeleton() {
   return (
     <div className="flex flex-col items-center gap-3 w-full max-w-sm mx-auto">

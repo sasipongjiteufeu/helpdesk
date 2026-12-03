@@ -1,3 +1,4 @@
+// Props: `title` = label, `value` = big number/text, `subtitle` = small note, `accent` = color theme.
 interface StatCardProps {
   title: string;
   value: string | number;
@@ -5,6 +6,7 @@ interface StatCardProps {
   accent?: "blue" | "emerald" | "amber" | "rose" | "slate";
 }
 
+// Tailwind classes for each accent color.
 const accentClasses = {
   blue: "border-blue-100 bg-blue-50/40 text-blue-700",
   emerald: "border-emerald-100 bg-emerald-50/40 text-emerald-700",
@@ -13,6 +15,7 @@ const accentClasses = {
   slate: "border-slate-200 bg-slate-50 text-slate-700",
 };
 
+/** Colored summary card showing one statistic (title, large value and optional note). */
 export default function StatCard({
   title,
   value,

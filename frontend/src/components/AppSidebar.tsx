@@ -3,13 +3,23 @@ import { NavLink, useLocation } from "react-router-dom";
 import { MdDashboard, MdAddCircleOutline, MdConfirmationNumber, MdAdminPanelSettings, MdBarChart, MdPeopleOutline, MdMenu, MdClose } from "react-icons/md";
 import logo from "../assets/logo-sru-png.png";
 
+// Props: the logged-in user (null when logged out); only e-mail and role names are used.
 interface Props { user: { email?: string; roles?: { name?: string }[] } | null }
 
+/**
+ * Left navigation menu. Which links appear depends on the user's roles (USER, AGENT, ADMIN) and on being
+ * logged in. On mobile it collapses behind a menu button.
+ */
 export default function AppSidebar({ user }: Props) {
+  // The page path on which the mobile menu was opened; the menu closes automatically when the page changes.
   const [openedPath, setOpenedPath] = useState<string | null>(null);
+  // Current page path.
   const { pathname } = useLocation();
+  // True while the mobile menu is open on this page.
   const open = openedPath === pathname;
+  // Role names of the user.
   const roles = user?.roles?.map(role => role.name) ?? [];
+  // Menu items to show: { to = path, label, icon, end = match exact path only }.
   const links = [
     { to: "/", label: "ภาพรวมระบบ", icon: MdDashboard, end: true },
     ...(roles.includes("USER") ? [

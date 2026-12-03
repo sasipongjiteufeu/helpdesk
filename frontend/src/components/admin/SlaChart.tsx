@@ -1,17 +1,22 @@
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 
+// Props: number of tickets closed within / over the 3-day target.
 interface SlaChartProps {
   withinTarget: number;
   overTarget: number;
 }
 
+// Slice colors: green = within target, orange = over target.
 const COLORS = ["#22c55e", "#f97316"];
 
+/** Donut chart of tickets closed within vs over 3 days (the SLA target), with a legend. */
 export default function SlaChart({ withinTarget, overTarget }: SlaChartProps) {
+  // Slices of the donut.
   const data = [
     { name: "ปิดภายใน 3 วัน", value: withinTarget },
     { name: "เกิน 3 วัน", value: overTarget },
   ];
+  // All closed tickets in the range.
   const total = withinTarget + overTarget;
 
   return (

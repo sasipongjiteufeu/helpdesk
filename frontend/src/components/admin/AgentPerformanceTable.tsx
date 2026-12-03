@@ -1,9 +1,11 @@
 import { AgentRow, formatDuration } from "../../lib/adminStatsApi";
 
+// Props: one row of statistics per agent.
 interface AgentPerformanceTableProps {
   agents: AgentRow[];
 }
 
+/** Table of agents with tickets in progress, tickets resolved, average resolve time and average rating (for the chosen date range). */
 export default function AgentPerformanceTable({ agents }: AgentPerformanceTableProps) {
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm print-avoid-break sm:p-5">

@@ -12,6 +12,10 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { UserModule } from 'src/user/user.module';
 import { SessionSerializer } from './sesion.serializer';
 
+/**
+ * Authentication module: Google OAuth login (GoogleStrategy), the /auth routes
+ * (AuthController) and session (de)serialization (SessionSerializer).
+ */
 @Module({
   imports: [
     UserModule,

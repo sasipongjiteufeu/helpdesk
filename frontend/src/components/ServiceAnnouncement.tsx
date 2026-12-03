@@ -1,3 +1,4 @@
+/** Fixed notice telling users who to call if a request is not handled within 3 days or is closed too early. */
 export default function ServiceAnnouncement() {
   return (
     <aside className="service-announcement" aria-label="ประกาศแจ้งผู้ใช้บริการ IT Support">

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { FaStar } from "react-icons/fa";
 import { cx } from "./helpdesk-ui";
 
+// Props: `value` = current stars (0-5), `onChange` = called with the clicked star, `readonly` = display only, `size` = star size.
 interface RatingStarsProps {
   value: number;
   onChange?: (value: number) => void;
@@ -9,19 +10,23 @@ interface RatingStarsProps {
   size?: "sm" | "md" | "lg";
 }
 
+// Tailwind text size for each `size` option.
 const sizeClasses = {
   sm: "text-lg",
   md: "text-3xl",
   lg: "text-4xl",
 };
 
+/** Row of five clickable stars (hover previews the rating). With `readonly` it only displays `value`. */
 export default function RatingStars({
   value,
   onChange,
   readonly = false,
   size = "md",
 }: RatingStarsProps) {
+  // Star under the mouse/focus (0 = none); gives the hover preview.
   const [hoverRating, setHoverRating] = useState(0);
+  // Number of stars drawn as filled: the hovered one, otherwise the real value.
   const activeRating = hoverRating || value;
 
   return (
@@ -32,6 +37,7 @@ export default function RatingStars({
       onMouseLeave={() => setHoverRating(0)}
     >
       {[1, 2, 3, 4, 5].map((starIndex) => {
+        // True when this star is filled.
         const isActive = starIndex <= activeRating;
         return (
           <button

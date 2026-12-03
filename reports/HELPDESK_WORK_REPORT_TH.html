@@ -1,0 +1,153 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>รายงานผลการปรับปรุงระบบ Helpdesk และความปลอดภัย</title><style>body{font:15px/1.75 Tahoma,sans-serif;color:#172b4d;background:#edf1f7;margin:0}main{max-width:1100px;margin:32px auto;background:white;padding:42px}h1{font-size:27px}h2{font-size:21px;margin-top:32px;border-bottom:2px solid #d9e3ef;padding-bottom:8px}h3{font-size:17px}table{border-collapse:collapse;width:100%;font-size:13px;margin:18px 0}th,td{border:1px solid #d5dfea;padding:9px;vertical-align:top;overflow-wrap:anywhere}th{background:#edf3fb;text-align:left}code{font-size:12px;overflow-wrap:anywhere}a{color:#165ac0}p{margin:10px 0}@media print{body{background:white;font-size:11pt}main{margin:0;padding:0;max-width:none}h1,h2,h3{break-after:avoid}tr{break-inside:avoid}a{color:inherit;text-decoration:none}@page{size:A4;margin:16mm}}@media(max-width:700px){main{padding:16px;margin:0}table{font-size:11px}}</style><main><h1>รายงานผลการปรับปรุงระบบ Helpdesk และความปลอดภัย</h1>
+<p>วันที่จัดทำ: 12 พฤศจิกายน 2569 (2026)</p>
+<p>ระบบ: ระบบรับเรื่องและแก้ไขปัญหาไอที มหาวิทยาลัยราชภัฏสุราษฎร์ธานี</p>
+<h2>1. สรุปผลดำเนินงาน</h2>
+<p>ปรับปรุงส่วนติดต่อผู้ใช้ เพิ่มประกาศ IT Support และ Sidebar ตามสิทธิ์ ปรับ Login/Logout และการจัดการ session ปิดช่องทางเปลี่ยนสิทธิ์โดยไม่ได้รับอนุญาต ตรวจไฟล์แนบและคำขอ API เพิ่มมาตรการความปลอดภัย และอัปเดต dependencies โดยนำการแก้ไขไปใช้งานใน Docker local แล้ว</p>
+<table>
+<tr><th>รายการ</th><th>จำนวน</th><th>หน่วยนับ</th></tr>
+<tr><td>ฟังก์ชันที่เพิ่ม</td><td>15</td><td>ฟังก์ชัน/เมธอดที่มีชื่อในโค้ด</td></tr>
+<tr><td>ฟังก์ชันที่แก้ไข</td><td>35</td><td>ฟังก์ชัน/เมธอดที่มีชื่อในโค้ด</td></tr>
+<tr><td>ฟังก์ชันที่ลบ</td><td>1</td><td>ฟังก์ชัน/เมธอดที่มีชื่อในโค้ด</td></tr>
+<tr><td>รวมฟังก์ชันที่เปลี่ยนแปลง</td><td>51</td><td>ฟังก์ชัน/เมธอด ไม่ใช่จำนวนความสามารถบนหน้าจอ</td></tr>
+<tr><td>รายการแพ็กเกจที่ npm audit แจ้งในขอบเขต production รอบแรก</td><td>35</td><td>Backend 24 + Frontend 11</td></tr>
+<tr><td>รายการแพ็กเกจที่ยังถูกแจ้งในขอบเขต production หลังแก้</td><td>3</td><td>Backend ระดับ Moderate</td></tr>
+<tr><td>จำนวนรายการแจ้งเตือนลดลงสุทธิ</td><td>32</td><td>ลดลงประมาณ 91.43% จาก 35 รายการ</td></tr>
+<tr><td>ผลทดสอบ backend ที่บันทึกไว้</td><td>55</td><td>ผ่านครบ 20 test suites</td></tr>
+</table>
+<p><strong>ข้อความสรุปที่ใช้ในรายงานได้:</strong> “ดำเนินการปรับปรุงความปลอดภัยจากผลตรวจพบรายการแพ็กเกจที่มีช่องโหว่ 35 รายการ ลดรายการแจ้งเตือนคงเหลือ 3 รายการระดับ Moderate พร้อมเพิ่มฟังก์ชันในโค้ด 15 ฟังก์ชัน ปรับปรุง 35 ฟังก์ชัน และลบ 1 ฟังก์ชัน รวม 51 ฟังก์ชัน”</p>
+<p>ไม่ควรใช้ข้อความว่า “แก้ช่องโหว่สำเร็จครบ 35 ช่องโหว่” เพราะตัวเลข 35 เป็นรายการแพ็กเกจที่เครื่องมือแจ้ง ไม่ใช่ช่องโหว่อิสระที่ยืนยันการโจมตีได้ 35 จุด และยังมีรายการคงเหลือ จำนวนลดลงสุทธิ 32 ไม่ใช่การจับคู่ advisory เดิมกับ advisory ใหม่ทีละรายการ</p>
+<h2>2. ขอบเขตและเกณฑ์การนับ</h2>
+<p>- เปรียบเทียบโค้ดก่อนเริ่มงานรอบนี้ commit '93033d4' กับผลสุดท้าย commit 'e44d5bc' ซึ่งรวม UI, Login/Logout, security hardening และการคืนหัวข้อ/รายละเอียดจริงบนหน้าสาธารณะ</p>
+<p>- นับ function declaration, class method และตัวแปรที่มีชื่อซึ่งเก็บ arrow/function expression ใน 'backend/src' และ 'frontend/src'</p>
+<p>- React component ที่ประกาศเป็นฟังก์ชันนับเป็น 1 ฟังก์ชัน; ฟังก์ชันย่อยที่มีชื่อ เช่น 'logout' และ 'cleanup' นับแยกตาม declaration จริง</p>
+<p>- ฟังก์ชันเดียวที่ถูกแก้หลายครั้งนับเพียงครั้งเดียวตามผลสุดท้าย และการเพิ่มฟังก์ชันใหม่ไม่ถูกนับซ้ำเป็นการแก้ไข</p>
+<p>- ไม่รวม constructor, anonymous callback, DTO, CSS, configuration, dependencies, scripts และ test cases ในยอด 51 ฟังก์ชัน งานเหล่านี้แสดงแยกด้านล่าง</p>
+<p>- จำนวนฟังก์ชันที่แก้ไข 35 เป็นคนละตัวเลขกับรายการแพ็กเกจที่ audit แจ้ง 35 ห้ามนำมารวมกัน</p>
+<p>- ความสามารถที่มีอยู่ก่อน commit เริ่มต้น เช่น ระบบประเมินคะแนน/รายงานสถิติ/ผู้ร่วมงาน ไม่ถูกนับว่าเพิ่มใหม่ในรอบนี้</p>
+<p>- หลักฐานแบบเครื่องอ่าน: <a href="function-inventory.json">function-inventory.json</a>; สคริปต์ตรวจนับ: <a href="../scripts/generate-change-inventory.cjs">generate-change-inventory.cjs</a></p>
+<h2>3. รายการฟังก์ชันที่เพิ่ม — 15 ฟังก์ชัน</h2>
+<table>
+<tr><th>ลำดับ</th><th>ฟังก์ชัน/เมธอด</th><th>ผลการดำเนินงาน</th><th>หลักฐานโค้ด</th></tr>
+<tr><td>1</td><td><code>GoogleLoginGuard.getAuthenticateOptions</code></td><td>ให้ Google แสดงหน้าเลือกบัญชีทุกครั้งที่เริ่มเข้าสู่ระบบ</td><td><a href="../backend/src/auth/google-login.guard.ts">google-login.guard.ts</a> บรรทัด 6</td></tr>
+<tr><td>2</td><td><code>MysqlSessionStore.initialize</code></td><td>เตรียมตาราง session ใน MySQL และตั้งรอบล้าง session ที่หมดอายุ</td><td><a href="../backend/src/auth/mysql-session.store.ts">mysql-session.store.ts</a> บรรทัด 21</td></tr>
+<tr><td>3</td><td><code>MysqlSessionStore.get</code></td><td>อ่าน session ที่ยังไม่หมดอายุจากฐานข้อมูล</td><td><a href="../backend/src/auth/mysql-session.store.ts">mysql-session.store.ts</a> บรรทัด 35</td></tr>
+<tr><td>4</td><td><code>MysqlSessionStore.set</code></td><td>บันทึกหรือปรับปรุง session พร้อมเวลาหมดอายุ</td><td><a href="../backend/src/auth/mysql-session.store.ts">mysql-session.store.ts</a> บรรทัด 46</td></tr>
+<tr><td>5</td><td><code>MysqlSessionStore.destroy</code></td><td>ลบ session จากฐานข้อมูลเมื่อออกจากระบบ</td><td><a href="../backend/src/auth/mysql-session.store.ts">mysql-session.store.ts</a> บรรทัด 55</td></tr>
+<tr><td>6</td><td><code>MysqlSessionStore.close</code></td><td>ปิด timer และ connection pool ของ session store</td><td><a href="../backend/src/auth/mysql-session.store.ts">mysql-session.store.ts</a> บรรทัด 60</td></tr>
+<tr><td>7</td><td><code>sessionSecret</code></td><td>ตรวจความยาว session secret และปฏิเสธการเริ่ม production เมื่อ secret ไม่เหมาะสม</td><td><a href="../backend/src/auth/security.ts">security.ts</a> บรรทัด 4</td></tr>
+<tr><td>8</td><td><code>originProtection</code></td><td>ตรวจ Origin/Referer ของคำขอที่เปลี่ยนข้อมูลให้มาจากเว็บไซต์ที่กำหนด</td><td><a href="../backend/src/auth/security.ts">security.ts</a> บรรทัด 14</td></tr>
+<tr><td>9</td><td><code>sessionCookieOptions</code></td><td>รวมการตั้งค่า cookie ไว้จุดเดียว และตรวจว่า deployment แบบ HTTPS ใช้ Secure cookie</td><td><a href="../backend/src/auth/session-cookie.ts">session-cookie.ts</a> บรรทัด 5</td></tr>
+<tr><td>10</td><td><code>detectedType</code></td><td>ตรวจ signature ของไฟล์ที่รับเข้า แทนการเชื่อ MIME ที่ผู้ส่งระบุเพียงอย่างเดียว</td><td><a href="../backend/src/ticket/upload-safety.ts">upload-safety.ts</a> บรรทัด 6</td></tr>
+<tr><td>11</td><td><code>safeFileHeaders</code></td><td>กำหนด header ของไฟล์แนบ พร้อม no-store/nosniff/sandbox และบังคับดาวน์โหลดไฟล์ที่ไม่ใช่รูปที่อนุญาต</td><td><a href="../backend/src/ticket/upload-safety.ts">upload-safety.ts</a> บรรทัด 19</td></tr>
+<tr><td>12</td><td><code>UploadSafetyInterceptor.intercept</code></td><td>ตรวจไฟล์แนบก่อนส่งต่อให้ service และจัดการกรณีตรวจสอบหรือทำรายการล้มเหลว</td><td><a href="../backend/src/ticket/upload-safety.ts">upload-safety.ts</a> บรรทัด 30</td></tr>
+<tr><td>13</td><td><code>UploadSafetyInterceptor.intercept.cleanup</code></td><td>ลบไฟล์ที่เพิ่งอัปโหลดเมื่อคำขอถูกปฏิเสธหรือเกิดข้อผิดพลาด</td><td><a href="../backend/src/ticket/upload-safety.ts">upload-safety.ts</a> บรรทัด 32</td></tr>
+<tr><td>14</td><td><code>AppSidebar</code></td><td>เพิ่ม Sidebar รวมเมนูตามสิทธิ์ พร้อมเมนูเปิด/ปิดบนมือถือ</td><td><a href="../frontend/src/components/AppSidebar.tsx">AppSidebar.tsx</a> บรรทัด 8</td></tr>
+<tr><td>15</td><td><code>ServiceAnnouncement</code></td><td>เพิ่มประกาศ IT Support ใช้ร่วมกัน 4 หน้า พร้อมเน้นเงื่อนไขและลิงก์โทรศัพท์</td><td><a href="../frontend/src/components/ServiceAnnouncement.tsx">ServiceAnnouncement.tsx</a> บรรทัด 1</td></tr>
+</table>
+<h2>4. รายการฟังก์ชันที่แก้ไข — 35 ฟังก์ชัน</h2>
+<table>
+<tr><th>ลำดับ</th><th>ฟังก์ชัน/เมธอด</th><th>ผลการดำเนินงาน</th><th>หลักฐานโค้ด</th></tr>
+<tr><td>1</td><td><code>AuthController.googleAuth</code></td><td>เปลี่ยน guard ของจุดเริ่ม Google Login เพื่อส่งตัวเลือกเลือกบัญชี</td><td><a href="../backend/src/auth/auth.controller.ts">auth.controller.ts</a> บรรทัด 12</td></tr>
+<tr><td>2</td><td><code>AuthController.getMe</code></td><td>เพิ่ม no-store ให้ข้อมูลสถานะผู้ใช้ไม่ถูก cache</td><td><a href="../backend/src/auth/auth.controller.ts">auth.controller.ts</a> บรรทัด 16</td></tr>
+<tr><td>3</td><td><code>AuthController.logout</code></td><td>เปลี่ยนเป็น POST ตรวจข้อผิดพลาดการล้าง session และลบ cookie ด้วยค่าตรงกับตอนสร้าง</td><td><a href="../backend/src/auth/auth.controller.ts">auth.controller.ts</a> บรรทัด 89</td></tr>
+<tr><td>4</td><td><code>AppCacheService.set</code></td><td>จำกัดจำนวน cache entries และกำจัดข้อมูลหมดอายุเมื่อเขียน cache</td><td><a href="../backend/src/cache/app-cache.service.ts">app-cache.service.ts</a> บรรทัด 28</td></tr>
+<tr><td>5</td><td><code>bootstrap</code></td><td>เพิ่ม security headers, rate limits, Origin protection, validation, MySQL session store และการตั้งค่า proxy/host</td><td><a href="../backend/src/main.ts">main.ts</a> บรรทัด 14</td></tr>
+<tr><td>6</td><td><code>RoleController.assignRole</code></td><td>เพิ่มการจัดการ input ไม่ครบแบบ HTTP 400 และอยู่ภายใต้การตรวจ Login/ADMIN ที่ controller</td><td><a href="../backend/src/role/role.controller.ts">role.controller.ts</a> บรรทัด 15</td></tr>
+<tr><td>7</td><td><code>RoleController.removeRoleFromUserByEmail</code></td><td>เพิ่มการจัดการ input ไม่ครบแบบ HTTP 400 และอยู่ภายใต้การตรวจ Login/ADMIN ที่ controller</td><td><a href="../backend/src/role/role.controller.ts">role.controller.ts</a> บรรทัด 22</td></tr>
+<tr><td>8</td><td><code>TicketController.create</code></td><td>เพิ่ม interceptor ตรวจความปลอดภัยไฟล์รูปที่แนบมากับ Ticket ใหม่</td><td><a href="../backend/src/ticket/ticket.controller.ts">ticket.controller.ts</a> บรรทัด 41</td></tr>
+<tr><td>9</td><td><code>TicketController.findAll</code></td><td>รับ pagination ผ่าน DTO เพื่อให้ตรวจชนิดและช่วงค่าก่อนค้นข้อมูล</td><td><a href="../backend/src/ticket/ticket.controller.ts">ticket.controller.ts</a> บรรทัด 54</td></tr>
+<tr><td>10</td><td><code>TicketController.findAllPublicPost</code></td><td>ตรวจ pagination ของรายการสาธารณะแบบ POST ผ่าน DTO</td><td><a href="../backend/src/ticket/ticket.controller.ts">ticket.controller.ts</a> บรรทัด 61</td></tr>
+<tr><td>11</td><td><code>TicketController.findAllPublic</code></td><td>ตรวจ pagination ของรายการสาธารณะแบบ GET ผ่าน DTO</td><td><a href="../backend/src/ticket/ticket.controller.ts">ticket.controller.ts</a> บรรทัด 70</td></tr>
+<tr><td>12</td><td><code>TicketController.findAllMine</code></td><td>ตรวจ pagination ของรายการ Ticket ของตนเองผ่าน DTO</td><td><a href="../backend/src/ticket/ticket.controller.ts">ticket.controller.ts</a> บรรทัด 84</td></tr>
+<tr><td>13</td><td><code>TicketController.getPicture</code></td><td>ส่งรูปหลักด้วย security headers และ no-store</td><td><a href="../backend/src/ticket/ticket.controller.ts">ticket.controller.ts</a> บรรทัด 205</td></tr>
+<tr><td>14</td><td><code>TicketController.getImage</code></td><td>ส่งรูปที่เลือกด้วย security headers และ no-store</td><td><a href="../backend/src/ticket/ticket.controller.ts">ticket.controller.ts</a> บรรทัด 222</td></tr>
+<tr><td>15</td><td><code>TicketController.createMessage</code></td><td>เพิ่มการตรวจเนื้อไฟล์จริงและการจัดการไฟล์เมื่อแนบในข้อความสนทนา</td><td><a href="../backend/src/ticket/ticket.controller.ts">ticket.controller.ts</a> บรรทัด 264</td></tr>
+<tr><td>16</td><td><code>TicketController.getMessageAttachment</code></td><td>ส่งไฟล์แนบข้อความด้วยนโยบายดาวน์โหลดและ security headers</td><td><a href="../backend/src/ticket/ticket.controller.ts">ticket.controller.ts</a> บรรทัด 301</td></tr>
+<tr><td>17</td><td><code>TicketController.update</code></td><td>ใช้ DTO สำหรับแก้ไขบางฟิลด์ พร้อมตรวจไฟล์และจำกัดจำนวนรูป</td><td><a href="../backend/src/ticket/ticket.controller.ts">ticket.controller.ts</a> บรรทัด 359</td></tr>
+<tr><td>18</td><td><code>TicketController.assign</code></td><td>ใช้ DTO มอบหมายงานโดยเฉพาะ และส่งตัวตนผู้เรียกไปตรวจสิทธิ์ใน service</td><td><a href="../backend/src/ticket/ticket.controller.ts">ticket.controller.ts</a> บรรทัด 373</td></tr>
+<tr><td>19</td><td><code>TicketController.changeStatus</code></td><td>ใช้ DTO สถานะโดยเฉพาะ ไม่บังคับให้ส่งหัวข้อ/รายละเอียดซ้ำ</td><td><a href="../backend/src/ticket/ticket.controller.ts">ticket.controller.ts</a> บรรทัด 381</td></tr>
+<tr><td>20</td><td><code>TicketService.findAllPublicPost</code></td><td>กำหนดรายการฟิลด์สาธารณะอย่างชัดเจน แสดงหัวข้อ/รายละเอียดจริงตามที่ผู้ใช้อนุญาต พร้อมสถานะและวันที่</td><td><a href="../backend/src/ticket/ticket.service.ts">ticket.service.ts</a> บรรทัด 389</td></tr>
+<tr><td>21</td><td><code>TicketService.findAllPublic</code></td><td>ใช้ข้อมูลและเงื่อนไขเดียวกับ POST เพื่อให้นโยบายงานค้าง/งานปิดตรงกัน</td><td><a href="../backend/src/ticket/ticket.service.ts">ticket.service.ts</a> บรรทัด 452</td></tr>
+<tr><td>22</td><td><code>TicketService.updateFor</code></td><td>ตรวจเจ้าของ ผู้รับผิดชอบ ผู้ร่วมงาน หรือ Admin ก่อนแก้ Ticket</td><td><a href="../backend/src/ticket/ticket.service.ts">ticket.service.ts</a> บรรทัด 844</td></tr>
+<tr><td>23</td><td><code>TicketService.assign</code></td><td>ตรวจผู้มีสิทธิ์ย้ายงาน และยืนยันว่าผู้รับมอบหมายมีบทบาท AGENT</td><td><a href="../backend/src/ticket/ticket.service.ts">ticket.service.ts</a> บรรทัด 889</td></tr>
+<tr><td>24</td><td><code>TicketService.changeStatusFor</code></td><td>ปรับชนิด input ให้ใช้ DTO สถานะที่ผ่าน validation โดยคงเงื่อนไขสิทธิ์เปลี่ยนสถานะ</td><td><a href="../backend/src/ticket/ticket.service.ts">ticket.service.ts</a> บรรทัด 1239</td></tr>
+<tr><td>25</td><td><code>App</code></td><td>เพิ่มโครง UI กลาง และให้เส้นทางเลือกบทบาทเดิม redirect ไปหน้าภาพรวม</td><td><a href="../frontend/src/App.tsx">App.tsx</a> บรรทัด 18</td></tr>
+<tr><td>26</td><td><code>AppHeader</code></td><td>ปรับปุ่ม Logout ให้ใช้ POST และโหลดหน้าใหม่เมื่อสำเร็จ</td><td><a href="../frontend/src/components/AppHeader.tsx">AppHeader.tsx</a> บรรทัด 10</td></tr>
+<tr><td>27</td><td><code>AppHeaderBackend</code></td><td>เพิ่ม Sidebar ในส่วนหัวร่วม และปรับโครงส่วนหัวให้สอดคล้องกับ UI ใหม่</td><td><a href="../frontend/src/components/AppHeaderBackend.tsx">AppHeaderBackend.tsx</a> บรรทัด 18</td></tr>
+<tr><td>28</td><td><code>AppHeaderBackend.logout</code></td><td>ใช้ POST Logout แจ้งผลล้มเหลว และโหลดหน้าใหม่เพื่อล้างข้อมูลผู้ใช้/cache ในหน่วยความจำ</td><td><a href="../frontend/src/components/AppHeaderBackend.tsx">AppHeaderBackend.tsx</a> บรรทัด 24</td></tr>
+<tr><td>29</td><td><code>AgentTicketsPage</code></td><td>ถอดปุ่มเลือกบทบาทซ้ำออกจากหน้ารายการงานเจ้าหน้าที่</td><td><a href="../frontend/src/pages/AgentTicketPage.tsx">AgentTicketPage.tsx</a> บรรทัด 153</td></tr>
+<tr><td>30</td><td><code>Forbidden</code></td><td>ปรับหน้าไม่มีสิทธิ์เป็นภาษาไทยพร้อมปุ่มกลับหน้าภาพรวม</td><td><a href="../frontend/src/pages/Forbidden.tsx">Forbidden.tsx</a> บรรทัด 2</td></tr>
+<tr><td>31</td><td><code>Home</code></td><td>เพิ่มประกาศเหนือการ์ดสรุป และถอดปุ่มเลือกบทบาทซ้ำจาก Dashboard</td><td><a href="../frontend/src/pages/Home.tsx">Home.tsx</a> บรรทัด 29</td></tr>
+<tr><td>32</td><td><code>UserTicketsPage</code></td><td>เพิ่มประกาศในรายการ Ticket ผู้ใช้ และถอดปุ่มเลือกบทบาทซ้ำ</td><td><a href="../frontend/src/pages/User.tsx">User.tsx</a> บรรทัด 97</td></tr>
+<tr><td>33</td><td><code>UserCreateTicketPage</code></td><td>เพิ่มประกาศ IT Support ในหน้าสร้าง Ticket</td><td><a href="../frontend/src/pages/UserCreateTicketPage.tsx">UserCreateTicketPage.tsx</a> บรรทัด 12</td></tr>
+<tr><td>34</td><td><code>UserTicketInfoPage</code></td><td>เพิ่มประกาศ IT Support ในหน้ารายละเอียด Ticket ผู้ใช้</td><td><a href="../frontend/src/pages/UserTicketInfoPage.tsx">UserTicketInfoPage.tsx</a> บรรทัด 41</td></tr>
+<tr><td>35</td><td><code>Welcome</code></td><td>ปรับหน้ายินดีต้อนรับและลิงก์เข้าพื้นที่การทำงานให้ไปหน้าภาพรวม</td><td><a href="../frontend/src/pages/Welcome.tsx">Welcome.tsx</a> บรรทัด 2</td></tr>
+</table>
+<h2>5. รายการฟังก์ชันที่ลบ — 1 ฟังก์ชัน</h2>
+<table>
+<tr><th>ลำดับ</th><th>ฟังก์ชัน/เมธอด</th><th>ผลการดำเนินงาน</th><th>หลักฐานโค้ด</th></tr>
+<tr><td>1</td><td><code>AuthController.debugSession</code></td><td>ลบเมธอดและ endpoint ที่เปิดเผยโครงสร้าง session/user สำหรับ debug</td><td><a href="../backend/src/auth/auth.controller.ts">auth.controller.ts</a> — อ้างอิงก่อนแก้ 93033d4</td></tr>
+</table>
+<h2>6. รายการที่ถอดออกหรือเลิกใช้ในส่วนติดต่อ/API</h2>
+<p>ตารางนี้อธิบายพฤติกรรมที่เลิกใช้ ไม่ให้นำจำนวนมาบวกกับ 51 ฟังก์ชัน เพราะบางรายการอยู่ภายในฟังก์ชันที่แก้ไขและบางรายการตรงกับฟังก์ชันที่ลบแล้ว</p>
+<table>
+<tr><th>รายการ</th><th>จุดที่เปลี่ยน</th><th>สถานะหลังปรับ</th></tr>
+<tr><td>การเลือก/เปลี่ยนบทบาทแบบแยกหน้า</td><td>Sidebar, Home, User, Agent และ route /choose-role</td><td>ใช้เมนูตามสิทธิ์จาก Sidebar; route เดิมยังอยู่เพื่อ redirect และไฟล์ ChooseRole.tsx ไม่ได้ถูกลบทางกายภาพ</td></tr>
+<tr><td>Logout ผ่าน GET</td><td>/api/auth/logout และปุ่ม Logout</td><td>ใช้ POST แทน; GET เดิมไม่เปิดให้ใช้งาน</td></tr>
+<tr><td>Debug session endpoint</td><td>/api/auth/debug/session</td><td>ลบ endpoint และเมธอด debugSession</td></tr>
+</table>
+<h2>7. งานปรับปรุงเพิ่มเติมที่ไม่รวมในยอดฟังก์ชัน</h2>
+<table>
+<tr><th>หมวด</th><th>สิ่งที่ทำ</th></tr>
+<tr><td>ประกาศ</td><td>ข้อความตามผู้ใช้กำหนดครบถ้วน แสดงที่ Dashboard/รายการผู้ใช้/สร้าง Ticket/รายละเอียด Ticket พร้อมลิงก์โทรศัพท์</td></tr>
+<tr><td>Design</td><td>ธีมร่วมทั้งระบบ ตารางและแบบฟอร์ม รูปแบบหน้ารับเข้าใช้งาน รองรับมือถือ Sidebar เต็มความสูงและเลื่อนเฉพาะเมนู</td></tr>
+<tr><td>OAuth</td><td>แก้ callback local ให้มี /api; เพิ่ม state และ PKCE ใน GoogleStrategy constructor; การเลือกบัญชีไม่ใช่การบังคับกรอกรหัสผ่านซ้ำ</td></tr>
+<tr><td>สิทธิ์</td><td>เพิ่ม Login/ADMIN guards ระดับ RoleController และจำกัดการแก้ไข/มอบหมาย Ticket</td></tr>
+<tr><td>Validation</td><td>เพิ่มและปรับ DTO ของสถานะ การมอบหมาย pagination filter และ tag พร้อม global ValidationPipe</td></tr>
+<tr><td>Upload</td><td>จำกัดขนาด 5 MB ต่อไฟล์ จำนวน 10 ไฟล์ fields/parts และใช้ชื่อไฟล์สุ่ม UUID</td></tr>
+<tr><td>ข้อมูลสาธารณะ</td><td>ตามคำยืนยันล่าสุด แสดงหัวข้อ/รายละเอียด Ticket จริงเพื่อให้เห็นงานค้างและคิว แต่รายการสาธารณะไม่ส่งข้อมูลบัญชี เบอร์โทร หรือไฟล์แนบ</td></tr>
+<tr><td>Session/ฐานข้อมูล</td><td>ใช้ MySQL session store อายุ 8 ชั่วโมง; ปิด TypeORM synchronize ใน production</td></tr>
+<tr><td>Docker/deployment</td><td>ใช้ npm ci, ตัด devDependencies จาก runtime, เพิ่ม .dockerignore และ persistent uploads; จำกัดพอร์ต MySQL/phpMyAdmin ของ local เป็น loopback</td></tr>
+<tr><td>Headers/requests</td><td>เพิ่ม CSP, frame protection, nosniff, referrer policy, no-store, rate limits และตรวจ origin ของ mutation requests</td></tr>
+<tr><td>Secret/config</td><td>ย้าย literal credentials ออกจาก compose ที่ Git ติดตามไป ignored environment files; สร้าง session secrets ใหม่ แต่ยังไม่ได้ revoke credentials ภายนอก</td></tr>
+<tr><td>Dependencies</td><td>อัปเดตแพ็กเกจที่แก้ได้ รวม Nodemailer 10.5.0; ไม่ฝืนอัปเกรด TypeORM ข้าม major โดยไม่มีการทดสอบ migration ครบ</td></tr>
+<tr><td>เครื่องมือตรวจ</td><td>เพิ่ม scripts/verify-ui, check-local-security และ secure-config; เพิ่ม regression tests และซ่อม fixture/assertion เก่า</td></tr>
+</table>
+<h2>8. ผลด้านความปลอดภัยก่อนและหลังปรับปรุง</h2>
+<h3>8.1 รายการจาก npm audit ในขอบเขต production</h3>
+<table>
+<tr><th>ระบบ</th><th>ก่อนแก้</th><th>หลังแก้</th><th>ลดลงสุทธิ</th></tr>
+<tr><td>Backend</td><td>24</td><td>3</td><td>21</td></tr>
+<tr><td>Frontend</td><td>11</td><td>0</td><td>11</td></tr>
+<tr><td>รวม</td><td>35</td><td>3</td><td>32</td></tr>
+</table>
+<table>
+<tr><th>ความรุนแรงรวมสองฝั่ง</th><th>ก่อนแก้</th><th>หลังแก้</th></tr>
+<tr><td>Critical</td><td>1</td><td>0</td></tr>
+<tr><td>High</td><td>24</td><td>0</td></tr>
+<tr><td>Moderate</td><td>9</td><td>3</td></tr>
+<tr><td>Low</td><td>1</td><td>0</td></tr>
+<tr><td>รวม</td><td>35</td><td>3</td></tr>
+</table>
+<p>รายการคงเหลือ 3 รายการอยู่ใน chain TypeORM → glob/minimatch มีข้อเสนอให้อัปเกรด ORM ข้าม major จึงต้องทดสอบ schema migration และ query compatibility เพิ่มเติม จำนวนตาม npm อาจเปลี่ยนตามฐานข้อมูล advisory และ dependency tree; ตารางนี้ใช้ผลที่บันทึกไว้ในรอบงาน ไม่ได้รัน audit ใหม่เพื่อจัดทำรายงานนี้</p>
+<p>เมื่อรวมเครื่องมือ build/test ของ backend ผลล่าสุดที่บันทึกไว้คือ 29 รายการ (Moderate 24, Low 5, High/Critical 0) ซึ่งเป็นคนละขอบเขตกับยอด production 35 เดิม ไม่ให้นำมารวมซ้ำ</p>
+<h3>8.2 ช่องโหว่และมาตรการในโค้ด application</h3>
+<p>แยกจากตัวเลข npm audit: ปิด API แก้สิทธิ์ที่ไม่ตรวจ Login/ADMIN, เพิ่ม OAuth state/PKCE, ตรวจสิทธิ์แก้และย้าย Ticket, ตรวจชนิดไฟล์และบังคับดาวน์โหลด active content, ปิด debug session, ตรวจ Origin ของคำขอเปลี่ยนข้อมูล และปรับ session/cookie/cache/headers ผลเหล่านี้ไม่ใช่รายการที่นำไปบวกเพื่อให้ครบ 35</p>
+<h2>9. ผลการทดสอบและการนำไปใช้</h2>
+<p>- Backend tests ผ่าน 55 เคสใน 20 suites ตามผลการทดสอบที่บันทึกไว้ในงานก่อนหน้า</p>
+<p>- หลังคืนหัวข้อ/รายละเอียดจริงบนหน้าสาธารณะ build backend และชุดทดสอบสิทธิ์ Ticket 7 เคสผ่าน</p>
+<p>- Backend/frontend build และการตรวจเมนูตามสิทธิ์ผ่าน</p>
+<p>- ตรวจ Docker local จริง: role APIs ปฏิเสธผู้ไม่ล็อกอิน, callback state ผิดถูกปฏิเสธ, Origin protection, POST logout, cookie expiry, debug 404, pagination ผิดได้ 400 และ security headers</p>
+<p>- ตรวจแล้วว่า public API กลับมาส่งหัวข้อและรายละเอียดจริงตามข้อกำหนดล่าสุด</p>
+<p>- นำขึ้น Docker local แล้ว ยังไม่ได้ deploy production และยังไม่ได้ทดสอบ Google Login ด้วยบัญชีจริง/ส่ง SMTP หรือ Telegram จริง</p>
+<h2>10. งานคงเหลือ</h2>
+<p>1. เปลี่ยน/revoke credentials เดิมใน Google, SMTP, Telegram, ฐานข้อมูล และ JWT ตามที่ใช้งานจริง เพราะการย้ายไฟล์ไม่ทำให้ค่าเดิมหมดอายุและไม่ได้ล้าง Git history</p>
+<p>2. วางแผนอัปเกรด TypeORM และ dependencies คงเหลือ พร้อมทดสอบ migration/query บน staging</p>
+<p>3. ตรวจ reverse proxy, HTTPS/HSTS, authorized redirect URI และ trust proxy บน production จริง</p>
+<p>4. ทดสอบครบกระบวนการด้วยบัญชีจริงแต่ละสิทธิ์ รวมไฟล์แนบเก่า แชต คะแนน รายงาน และระบบแจ้งเตือน</p>
+<p>5. พิจารณา malware scanning, โควตาพื้นที่ไฟล์ต่อผู้ใช้ และ audit log ถาวรเพิ่มเติม</p>
+<h2>11. เอกสารประกอบ</h2>
+<p>- <a href="../SECURITY_REVIEW.md">รายงานตรวจพบก่อนแก้</a></p>
+<p>- <a href="../SECURITY_HARDENING.md">ผลการแก้ไขและคู่มือ deployment</a></p>
+<p>- <a href="function-inventory.json">รายการฟังก์ชันที่นับจากโค้ด</a></p>
+<p>รายงานนี้สรุปงานที่ตรวจสอบได้ในรอบสนทนานี้ ไม่ได้เป็นการรับรองว่าระบบไม่มีช่องโหว่อื่น และไม่ได้รวมผลงานจาก commits ก่อนขอบเขตที่กำหนด</p></main></html>

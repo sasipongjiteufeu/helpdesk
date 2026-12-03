@@ -9,19 +9,25 @@ import {
 } from "recharts";
 import { RatingDistributionStats } from "../../lib/adminStatsApi";
 
+// Props: the rating statistics (average, total, count per star value).
 interface RatingDistributionChartProps {
   stats: RatingDistributionStats;
 }
 
+/** Bar chart of how many ratings each star value (1-5) received, with the average in the subtitle. Shows a notice when there are no ratings. */
 export default function RatingDistributionChart({ stats }: RatingDistributionChartProps) {
+  // Total number of ratings (0 if invalid).
   const totalRated = Number(stats.totalRated) || 0;
+  // Average rating, or null when none.
   const averageRating = stats.averageRating != null ? Number(stats.averageRating) : null;
 
+  // Chart rows: { ratingLabel = "N ดาว", count }.
   const chartData = (stats.distribution ?? []).map((item) => ({
     ratingLabel: `${item.rating} ดาว`,
     count: Number(item.count) || 0,
   }));
 
+  // True when there is at least one rating to draw.
   const hasData = totalRated > 0;
 
   return (

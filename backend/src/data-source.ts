@@ -5,6 +5,8 @@ import * as dotenv from 'dotenv';
 
 dotenv.config();
 
+// Standalone TypeORM DataSource used only by the TypeORM CLI (`npm run typeorm`)
+// for migrations. The running app uses TypeOrmModule in app.module.ts instead.
 const dataSource = new DataSource({
   type: 'mysql',
   host: process.env.DATABASE_HOST || 'localhost',

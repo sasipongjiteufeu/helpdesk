@@ -7,8 +7,10 @@ import AppHeaderBackend from "../components/AppHeaderBackend";
 import { MdArrowBack } from "react-icons/md";
 import { PageSkeleton, TableSkeleton } from "../components/Skeleton";
 
+// The three role names used by the backend.
 type RoleName = "USER" | "AGENT" | "ADMIN";
 
+// One row of the user table (from GET /admin/users).
 interface AdminUserRow {
   id: string;
   email: string;
@@ -16,14 +18,25 @@ interface AdminUserRow {
   ticketCount: number;
 }
 
+/**
+ * Admin page (/admin/roles): table of every user with checkboxes for the USER / AGENT / ADMIN roles.
+ * Ticking a box saves immediately (optimistic update). A search box filters by e-mail.
+ */
 export default function AdminAssignRolesPage() {
+  // Logged-in user and whether the auth check is still running.
   const { user, loading: authLoading } = useRequireAuth();
+  // Function to change page.
   const nav = useNavigate();
 
+  // All users shown in the table.
   const [rows, setRows] = useState<AdminUserRow[]>([]);
+  // True while the user list loads.
   const [loading, setLoading] = useState(true);
+  // Error message shown in red, or null.
   const [error, setError] = useState<string | null>(null);
+  // Id of the user whose roles are being saved (their checkboxes are disabled meanwhile).
   const [savingUserId, setSavingUserId] = useState<string | null>(null);
+  // Text typed in the e-mail search box.
   const [searchEmail, setSearchEmail] = useState("");
 
   useEffect(() => {
@@ -34,6 +47,7 @@ export default function AdminAssignRolesPage() {
           credentials: "include",
         });
         if (!res.ok) throw new Error(`Failed to load users (${res.status})`);
+        // Users returned by the backend.
         const data = (await res.json()) as AdminUserRow[];
         setRows(data);
       } catch (e: any) {
@@ -49,6 +63,7 @@ export default function AdminAssignRolesPage() {
     return <PageSkeleton><TableSkeleton rows={6} columns={5} /></PageSkeleton>;
   }
 
+  /** Saves the complete role list of one user (PATCH /admin/users/:id/roles) and updates the row with the server's answer; shows an alert on failure. */
   async function saveRoles(userId: string, roles: RoleName[]) {
     try {
       setSavingUserId(userId);
@@ -59,6 +74,7 @@ export default function AdminAssignRolesPage() {
         body: JSON.stringify({ roles }),
       });
       if (!res.ok) throw new Error(`ไม่สามารถบันทึกสิทธิ์ได้ (${res.status})`);
+      // Updated user returned by the backend.
       const updated = await res.json();
       setRows((prev) =>
         prev.map((r) =>
@@ -72,8 +88,11 @@ export default function AdminAssignRolesPage() {
     }
   }
 
+  /** Adds or removes one role for a user: updates the screen at once, then saves in the background. */
   function toggleRole(row: AdminUserRow, role: RoleName) {
+    // True when the user currently has the role.
     const has = row.roles.includes(role);
+    // The user's role list after the toggle.
     const nextRoles = has
       ? row.roles.filter((r) => r !== role)
       : [...row.roles, role];
@@ -85,6 +104,7 @@ export default function AdminAssignRolesPage() {
     void saveRoles(row.id, nextRoles);
   }
 
+  // Users whose e-mail contains the search text (case-insensitive).
   const filteredRows = rows.filter((r) =>
     r.email.toLowerCase().includes(searchEmail.trim().toLowerCase())
   );

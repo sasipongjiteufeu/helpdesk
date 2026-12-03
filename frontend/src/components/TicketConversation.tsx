@@ -24,12 +24,14 @@ import {
 import { EmptyState, ErrorBanner, formatBytes, cx } from "./helpdesk-ui";
 import { TicketConversationSkeleton } from "./Skeleton";
 
+// Props: `ticketId` = ticket whose chat is shown, `currentUser` = logged-in user (to tell own messages from others), `canReply` = false hides the input.
 interface TicketConversationProps {
   ticketId: string | number;
   currentUser: User;
   canReply?: boolean;
 }
 
+/** Turns a sender's roles into text such as "AGENT, USER" (defaults to "USER"); accepts both string and { name } role shapes. */
 function roleText(user: { roles?: RoleEnum[] | { name?: RoleEnum }[] }) {
   return (
     user.roles
@@ -39,6 +41,10 @@ function roleText(user: { roles?: RoleEnum[] | { name?: RoleEnum }[] }) {
   );
 }
 
+/**
+ * Builds the full link to an attachment: uses the backend-provided `url` when present (absolute, "/api/..." or relative),
+ * otherwise builds it from the ids.
+ */
 function attachmentHref(
   ticketId: string | number,
   messageId: string,
@@ -46,13 +52,38 @@ function attachmentHref(
 ) {
   if (!attachment.url) return getAttachmentUrl(ticketId, messageId, attachment.id);
   if (attachment.url.startsWith("http")) return attachment.url;
+  // Server address without the trailing "/api".
   const apiOrigin = API_BASE.replace(/\/api$/, "");
   return attachment.url.startsWith("/api/")
     ? `${apiOrigin}${attachment.url}`
     : `${API_BASE}${attachment.url}`;
 }
 
+/**
+ * Message text with links: only URLs on this app's own origin (e.g. the repair form link the system posts)
+ * become clickable; any other URL stays plain text.
+ */
+function MessageText({ text }: { text: string }) {
+  // Prefix a URL must start with to become a link.
+  const ownOrigin = `${window.location.origin}/`;
+  return (
+    <>
+      {text.split(/(https?:\/\/[^\s]+)/g).map((part, index) =>
+        part.startsWith(ownOrigin) ? (
+          <a key={index} href={part} className="break-all font-semibold underline">
+            {part}
+          </a>
+        ) : (
+          <span key={index}>{part}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+/** Picks an icon for a file type (image, PDF, archive, document or generic file). */
 function AttachmentIcon({ mimeType }: { mimeType?: string }) {
+  // Icon size/color classes.
   const className = "text-2xl text-slate-600";
   if (mimeType?.startsWith("image/")) return <MdImage className={className} />;
   if (mimeType === "application/pdf") return <MdPictureAsPdf className={className} />;
@@ -65,6 +96,7 @@ function AttachmentIcon({ mimeType }: { mimeType?: string }) {
   return <MdInsertDriveFile className={className} />;
 }
 
+/** Card for a non-image attachment (or an image that failed to load): icon, name, type and size; a link when `href` exists. */
 function AttachmentFallbackCard({
   attachment,
   href,
@@ -72,6 +104,7 @@ function AttachmentFallbackCard({
   attachment: TicketMessageAttachment;
   href: string | null;
 }) {
+  // The inside of the card, shared by the link and non-link versions.
   const content = (
     <div className="flex min-w-0 items-center gap-3 px-3 py-3">
       <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-slate-100">
@@ -115,6 +148,7 @@ function AttachmentFallbackCard({
   );
 }
 
+/** Shows an image attachment as a thumbnail; falls back to AttachmentFallbackCard for other files or when the image fails to load. */
 function FilePreviewCard({
   ticketId,
   message,
@@ -124,8 +158,11 @@ function FilePreviewCard({
   message: TicketMessage;
   attachment: TicketMessageAttachment;
 }) {
+  // Link to the file.
   const href = attachmentHref(ticketId, message.id, attachment);
+  // True when the file is an image.
   const isImage = attachment.mimeType?.startsWith("image/");
+  // Becomes true if the thumbnail cannot be loaded.
   const [imageFailed, setImageFailed] = useState(false);
 
   if (!href || !isImage || imageFailed) {
@@ -155,29 +192,44 @@ function FilePreviewCard({
   );
 }
 
+/**
+ * Chat panel of a ticket: loads the (up to 50) messages, marks them read, shows own messages on the right in blue,
+ * and lets the user send text plus up to 10 attachments (max 5000 characters). When `canReply` is false only a notice is shown.
+ */
 export default function TicketConversation({
   ticketId,
   currentUser,
   canReply = true,
 }: TicketConversationProps) {
+  // Messages of the ticket, oldest first.
   const [messages, setMessages] = useState<TicketMessage[]>([]);
+  // Text typed in the input.
   const [message, setMessage] = useState("");
+  // Files chosen to attach to the next message (max 10).
   const [files, setFiles] = useState<File[]>([]);
+  // True while messages are loading.
   const [loading, setLoading] = useState(true);
+  // True while a message is being sent.
   const [sending, setSending] = useState(false);
+  // Error message shown in a banner, or null.
   const [error, setError] = useState<string | null>(null);
+  // The hidden file <input>, so the paperclip button can open it.
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  // The scrollable message list, so it can scroll to the newest message.
   const listRef = useRef<HTMLDivElement | null>(null);
 
+  // True when the send button should be enabled: replies allowed and there is text or a file.
   const canSend = useMemo(
     () => canReply && (message.trim().length > 0 || files.length > 0),
     [canReply, files.length, message],
   );
 
+  /** Reloads the messages (used by the banner's retry button) and marks the conversation as read. */
   async function loadMessages() {
     try {
       setLoading(true);
       setError(null);
+      // First page of messages (50, oldest first).
       const data = await postTicketMessagesList(ticketId, {
         page: 1,
         limit: 50,
@@ -193,7 +245,9 @@ export default function TicketConversation({
     }
   }
 
+  // Loads the messages whenever the ticket changes.
   useEffect(() => {
+    // Set to true on cleanup so an outdated response is ignored.
     let cancelled = false;
     (async () => {
       try {
@@ -221,6 +275,7 @@ export default function TicketConversation({
     };
   }, [ticketId]);
 
+  // Scrolls the list to the newest message when a message arrives or sending starts/ends.
   useEffect(() => {
     listRef.current?.scrollTo({
       top: listRef.current.scrollHeight,
@@ -228,16 +283,20 @@ export default function TicketConversation({
     });
   }, [messages.length, sending]);
 
+  /** Adds the chosen files to the list (keeping at most 10) and resets the file input so the same file can be picked again. */
   function handleFiles(selected: FileList | null) {
+    // The newly chosen files as an array.
     const next = Array.from(selected ?? []);
     setFiles((prev) => [...prev, ...next].slice(0, 10));
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
+  /** Removes one file from the list of files to attach. */
   function removeFile(index: number) {
     setFiles((prev) => prev.filter((_, i) => i !== index));
   }
 
+  /** Sends the typed text and files as a multipart message, appends the saved message to the list and clears the input. */
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!canSend || sending) return;
@@ -245,10 +304,12 @@ export default function TicketConversation({
     try {
       setSending(true);
       setError(null);
+      // Multipart body: optional `message` text plus `attachments` files.
       const formData = new FormData();
       if (message.trim()) formData.append("message", message.trim());
       files.forEach((file) => formData.append("attachments", file));
 
+      // The message as saved by the backend.
       const created = await createTicketMessage(ticketId, formData);
       setMessages((prev) => [...prev, created]);
       setMessage("");
@@ -287,6 +348,7 @@ export default function TicketConversation({
           <EmptyState title="ยังไม่มีข้อความใน Ticket นี้" />
         ) : (
           messages.map((item) => {
+            // True when the logged-in user wrote this message.
             const mine = item.sender?.id === currentUser.id;
             return (
               <div key={item.id} className={cx("flex", mine ? "justify-end" : "justify-start")}>
@@ -307,7 +369,7 @@ export default function TicketConversation({
                   </div>
                   {item.message && (
                     <div className="whitespace-pre-wrap break-words text-sm leading-6">
-                      {item.message}
+                      <MessageText text={item.message} />
                     </div>
                   )}
                   {item.attachments?.length > 0 && (

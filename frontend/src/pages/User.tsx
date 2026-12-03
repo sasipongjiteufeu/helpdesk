@@ -12,8 +12,10 @@ import { API_BASE, cachedJsonFetch, invalidateFrontendCache, TicketRating } from
 import { MobileCardListSkeleton, PageSkeleton, TableSkeleton } from "../components/Skeleton";
 import TicketRatingModal from "../components/TicketRatingModal";
 
+// The three ticket statuses (same values as the backend).
 type TicketStatus = "OPEN" | "IN_PROGRESS" | "RESOLVED";
 
+// A ticket in the user's list, including unread-chat info and the rating (if given).
 interface Ticket {
   id: number;
   title: string;
@@ -28,19 +30,24 @@ interface Ticket {
   rating?: TicketRating | null;
 }
 
+// Thai label shown for each status.
 const STATUS_LABELS: Record<TicketStatus, string> = {
   OPEN: "รอดำเนินการ",
   IN_PROGRESS: "กำลังดำเนินการ",
   RESOLVED: "ปิดแล้ว",
 };
 
+/** Joins CSS class names, skipping false/null/undefined. */
 function cx(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(" ");
 }
 
+/** Colored pill showing a status's Thai label (amber = waiting, blue = in progress, green = closed). */
 function StatusBadge({ status }: { status: TicketStatus }) {
+  // Classes shared by every badge.
   const base =
     "inline-flex min-w-fit shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold leading-none shadow-sm";
+  // Classes of the small colored dot inside the badge.
   const dot = "inline-block h-2.5 w-2.5 shrink-0 rounded-full";
 
   switch (status) {
@@ -67,8 +74,11 @@ function StatusBadge({ status }: { status: TicketStatus }) {
   }
 }
 
+/** Pulsing red badge with the number of unread chat messages ("99+" above 99, "!" when unread but uncounted); nothing when all read. */
 function UnreadBadge({ ticket }: { ticket: Ticket }) {
+  // Number of unread messages.
   const count = ticket.unreadMessageCount ?? 0;
+  // True when the badge should be displayed.
   const shouldShow = count > 0 || ticket.hasUnreadMessages;
   if (!shouldShow) return null;
 
@@ -79,6 +89,7 @@ function UnreadBadge({ ticket }: { ticket: Ticket }) {
   );
 }
 
+/** Formats an ISO date as a Thai short date + time. */
 function formatDate(dateString: string): string {
   const date = new Date(dateString);
   return date.toLocaleString("th-TH", {
@@ -90,18 +101,31 @@ function formatDate(dateString: string): string {
   });
 }
 
+/** True when the ticket is resolved but the user has not rated it yet (the row is highlighted yellow). */
 function needsRating(ticket: Ticket) {
   return ticket.status === "RESOLVED" && !ticket.rating;
 }
 
+/**
+ * User dashboard (/user): the logged-in user's own tickets with today's counters. Each row can open the details, delete
+ * the ticket (only while OPEN), or rate it (when resolved). Rows with unread chat or a missing rating are highlighted.
+ * The list refreshes every 60 seconds.
+ */
 export default function UserTicketsPage() {
+  // Logged-in user and whether the auth check is still running.
   const { user, loading: authLoading } = useRequireAuth();
+  // Function to change page.
   const navigate = useNavigate();
+  // The user's tickets (up to 50).
   const [tickets, setTickets] = useState<Ticket[]>([]);
+  // True while the list loads.
   const [loading, setLoading] = useState(true);
+  // Error message shown in a red box, or null.
   const [error, setError] = useState<string | null>(null);
+  // The ticket currently being rated in the popup (null = popup closed).
   const [ratingTicket, setRatingTicket] = useState<Ticket | null>(null);
 
+  /** Fetches the user's tickets (POST /tickets/mine, first 50; cached 10 s) into `tickets`. */
   async function loadTickets() {
     if (!user) return;
 
@@ -132,13 +156,16 @@ export default function UserTicketsPage() {
     if (!user) return;
 
     loadTickets();
+    // Reload every 60000 ms (1 minute); stopped when the page is left.
     const intervalId = setInterval(() => {
       loadTickets();
     }, 60000);
     return () => clearInterval(intervalId);
   }, [user]);
 
+  // Number of the user's tickets created today that are IN_PROGRESS.
   const todayActiveCount = useMemo(() => {
+    // Today's date as text, used to compare days.
     const today = new Date().toDateString();
     return tickets.filter(
       (t) =>
@@ -147,7 +174,9 @@ export default function UserTicketsPage() {
     ).length;
   }, [tickets]);
 
+  // Number of the user's tickets created today that are still OPEN (waiting).
   const todaywaitingCount = useMemo(() => {
+    // Today's date as text, used to compare days.
     const today = new Date().toDateString();
     return tickets.filter(
       (t) =>
@@ -156,8 +185,10 @@ export default function UserTicketsPage() {
     ).length;
   }, [tickets]);
 
+  /** Asks for confirmation, then deletes the ticket (DELETE /tickets/:id), clears caches and removes it from the list. */
   async function handleDelete(id: number) {
     try {
+      // The user's answer in the confirmation popup.
       const result = await Swal.fire({
         title: "ลบคำร้องนี้หรือไม่?",
         text: `Ticket ${id} จะถูกลบถาวร`,
@@ -170,6 +201,7 @@ export default function UserTicketsPage() {
       });
 
       if (result.isConfirmed) {
+        // Server response.
         const res = await fetch(`${API_BASE}/tickets/${id}`, {
           method: "DELETE",
           credentials: "include",
@@ -206,9 +238,12 @@ export default function UserTicketsPage() {
     return <PageSkeleton />;
   }
 
+  /** Buttons of one row: details (with unread badge), delete (enabled only while OPEN) and rating (when resolved). `compact` is for the mobile card. */
   function ActionButtons({ ticket, compact = false }: { ticket: Ticket; compact?: boolean }) {
+    // A ticket can be deleted only while it is still OPEN.
     const canDelete = ticket.status === "OPEN";
 
+    // Classes shared by all the small buttons.
     const btnClass =
       "inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-full px-3 text-xs font-semibold whitespace-nowrap";
 

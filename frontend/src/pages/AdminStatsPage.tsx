@@ -21,42 +21,59 @@ import AgentPerformanceTable from "../components/admin/AgentPerformanceTable";
 import { PageSkeleton, StatsDashboardSkeleton } from "../components/Skeleton";
 import { MdArrowBack, MdRefresh, MdSearch } from "react-icons/md";
 
+/** Formats a Date as "YYYY-MM-DD" in local time (the format date inputs and the API use). */
 function toYmd(d: Date) {
+  // Year, 2-digit month and 2-digit day.
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
 }
 
+/** Returns 1 January of the date's year as "YYYY-MM-DD" (the default start of the report range). */
 function getYearStartYmd(d: Date) {
   return toYmd(new Date(d.getFullYear(), 0, 1));
 }
 
+/**
+ * Admin report dashboard (/admin/stats): summary cards, monthly chart, status chart, rating chart, SLA chart and agent table
+ * for a chosen date range (default: 1 January to today). It can also print the report (A4, controls hidden).
+ */
 export default function AdminStatsPage() {
+  // Logged-in user and whether the auth check is still running.
   const { user, loading: authLoading } = useRequireAuth();
+  // Function to change page.
   const nav = useNavigate();
 
+  // Today, as a Date and as "YYYY-MM-DD".
   const today = new Date();
   const todayYmd = toYmd(today);
+  // 1 January of this year as "YYYY-MM-DD".
   const yearStartYmd = getYearStartYmd(today);
 
+  // Report range (start and end date) and the year of the monthly chart.
   const [fromDate, setFromDate] = useState(yearStartYmd);
   const [toDate, setToDate] = useState(todayYmd);
   const [chartYear, setChartYear] = useState(today.getFullYear());
 
+  // Loaded statistics (null until loaded or after an error).
   const [yearStats, setYearStats] = useState<YearStats | null>(null);
   const [rangeStats, setRangeStats] = useState<RangeStats | null>(null);
   const [statusStats, setStatusStats] = useState<StatusStats | null>(null);
   const [ratingStats, setRatingStats] = useState<RatingDistributionStats | null>(null);
   const [agentStats, setAgentStats] = useState<AgentRow[]>([]);
 
+  // True while the statistics load.
   const [loading, setLoading] = useState(true);
+  // Error message shown in a red box, or null.
   const [error, setError] = useState<string | null>(null);
 
+  /** Loads all statistics for the range and year into the state; on failure shows an error and clears the old data. */
   async function loadAll(from: string, to: string, year: number) {
     try {
       setLoading(true);
       setError(null);
+      // All dashboard data from the API.
       const data = await fetchAdminDashboardData({ from, to, year });
       setYearStats(data.yearStats);
       setRangeStats(data.rangeStats);
@@ -76,6 +93,7 @@ export default function AdminStatsPage() {
     }
   }
 
+  // Loads the data once, when the user becomes available (later changes need the search button).
   useEffect(() => {
     if (user) {
       loadAll(fromDate, toDate, chartYear);
@@ -83,16 +101,19 @@ export default function AdminStatsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
+  // Number of tickets resolved but NOT within the 3-day target (for the SLA chart).
   const slaOverTarget = useMemo(() => {
     if (!rangeStats) return 0;
     return Math.max(0, rangeStats.resolvedTickets - rangeStats.resolvedWithinTargetCount);
   }, [rangeStats]);
 
+  /** "Search" button: clears the cached stats and reloads with the chosen dates and year. */
   function handleSearch() {
     invalidateFrontendCache("/admin/stats");
     loadAll(fromDate, toDate, chartYear);
   }
 
+  /** "Reset" button: restores the default range (1 January to today) and reloads. */
   function handleReset() {
     setFromDate(yearStartYmd);
     setToDate(todayYmd);
@@ -101,14 +122,18 @@ export default function AdminStatsPage() {
     loadAll(yearStartYmd, todayYmd, today.getFullYear());
   }
 
+  /** Start-date input: limits it to today and pushes the end date forward if it would be earlier. */
   function handleFromChange(e: React.ChangeEvent<HTMLInputElement>) {
+    // The chosen date (adjusted to the allowed range).
     let value = e.target.value;
     if (value > todayYmd) value = todayYmd;
     setFromDate(value);
     if (toDate < value) setToDate(value);
   }
 
+  /** End-date input: keeps it between the start date and today. */
   function handleToChange(e: React.ChangeEvent<HTMLInputElement>) {
+    // The chosen date (adjusted to the allowed range).
     let value = e.target.value;
     if (value > todayYmd) value = todayYmd;
     if (value < fromDate) value = fromDate;
@@ -123,6 +148,7 @@ export default function AdminStatsPage() {
     );
   }
 
+  // CSS used only when printing: A4 page, exact colors, hide controls (.no-print) and keep each chart on one page.
   const printStyles = `
     @page { size: A4; margin: 12mm; }
     @media print {

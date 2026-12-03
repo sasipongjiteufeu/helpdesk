@@ -1,6 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
+/** Creates `Ticket_Participant` (collaborating agents on a ticket). `down` drops it. */
 export class AddTicketParticipants1782144100000 implements MigrationInterface {
+  // Migration name recorded by TypeORM.
   name = 'AddTicketParticipants1782144100000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {

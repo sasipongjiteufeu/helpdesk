@@ -11,16 +11,25 @@ import { RoleCardsSkeleton, SkeletonBox, SkeletonCircle, SkeletonText } from "..
 
 import "animate.css";
 
+// The three role names used by the backend.
 type RoleName = "USER" | "AGENT" | "ADMIN";
 
+// Shape of the GET /auth/me response (only the fields used here).
 interface MeResponse {
   email?: string;
   roles?: { name?: RoleName }[];
 }
 
+/**
+ * NOTE: currently UNUSED (the /choose-role route redirects to "/"). Page for users with several roles to
+ * pick how to enter the system; a user with exactly one role is sent straight to that role's page.
+ */
 export default function ChooseRole() {
+  // The user's roles, sorted USER, AGENT, ADMIN.
   const [roles, setRoles] = useState<RoleName[]>([]);
+  // The user's e-mail, shown under the greeting.
   const [email, setEmail] = useState("");
+  // True while /auth/me is loading.
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -29,14 +38,17 @@ export default function ChooseRole() {
         const res = await fetch(`${API_BASE}/auth/me`, {
           credentials: "include",
         });
+        // Response body of /auth/me.
         const data: MeResponse = await res.json();
 
+        // Sort order of the roles.
         const order: Record<RoleName, number> = {
           USER: 0,
           AGENT: 1,
           ADMIN: 2,
         };
 
+        // Role names, cleaned and sorted.
         const names = (data?.roles || [])
           .map((role) => role?.name)
           .filter((n): n is RoleName => Boolean(n))
@@ -46,6 +58,7 @@ export default function ChooseRole() {
 
         // ถ้าผู้ใช้มีแค่ 1 role → ข้ามไปเลย
         if (names.length === 1) {
+          // Landing page of each role.
           const map: Record<RoleName, string> = {
             ADMIN: "/admin",
             AGENT: "/agent",
@@ -62,7 +75,9 @@ export default function ChooseRole() {
     })();
   }, []);
 
+  // Navigates to the landing page of the chosen role.
   const go = (role: RoleName) => {
+    // Landing page of each role.
     const map: Record<RoleName, string> = {
       ADMIN: "/admin",
       AGENT: "/agent",

@@ -5,7 +5,9 @@ import logoSru from '../assets/logo-sru-png.png';
 import CCI from '../assets/CCI.png';
 import { API_BASE } from "../lib/api";
 
+/** Login page (/login): university logos and a button that starts the Google sign-in. */
 export default function Login() {
+  // Sends the browser to the backend, which redirects to Google (only @sru.ac.th accounts are accepted).
   const handleLogin = () => {
     window.location.href = `${API_BASE}/auth/google`;
   };

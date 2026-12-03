@@ -9,29 +9,43 @@ import Swal from "sweetalert2";
 import { FaUpload } from "react-icons/fa6";
 import { FormSkeleton } from "../components/Skeleton";
 
+/**
+ * "Create a new ticket" page (/user/create): form with title (required, max 200), detail (max 2000), phone and file
+ * attachments. Submits a multipart POST /tickets, shows a success popup and returns to /user.
+ */
 export default function UserCreateTicketPage() {
+  // Logged-in user and whether the auth check is still running.
   const { user, loading: authLoading } = useRequireAuth();
+  // Function to change page.
   const navigate = useNavigate();
+  // The hidden file <input>, so the upload button can open it.
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Form fields.
   const [title, setTitle] = useState("");
   const [detail, setDetail] = useState("");
   const [telephone, setTelephone] = useState("");
+  // Files chosen to attach.
   const [files, setFiles] = useState<File[]>([]);
+  // True while the ticket is being saved.
   const [creating, setCreating] = useState(false);
+  // Error message shown in red, or null.
   const [error, setError] = useState<string | null>(null);
 
   if (authLoading || !user) {
     return <FormSkeleton />;
   }
 
+  /** Adds the newly chosen files to the list and resets the input so the same file can be chosen again. */
   function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
+    // The newly chosen files as an array.
     const selected = Array.from(e.target.files ?? []);
     if (!selected.length) return;
     setFiles((prev) => [...prev, ...selected]);
     e.target.value = "";
   }
 
+  /** Removes one file from the attachment list. */
   function handleRemoveFile(index: number) {
     setFiles((prev) => prev.filter((_, i) => i !== index));
   }
@@ -45,10 +59,12 @@ export default function UserCreateTicketPage() {
   // }
 
   // helper เล็ก ๆ กัน input แปลก ๆ นิดหน่อย (trim และตัด length)
+  /** Trims whitespace and cuts the text to at most `maxLen` characters. */
   function sanitizeText(input: string, maxLen: number) {
     return input.trim().slice(0, maxLen);
   }
 
+  /** Sends the form to POST /tickets. On success clears caches and goes to /user; on failure shows an error (413 = file too large). */
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!title.trim()) return;
@@ -57,10 +73,12 @@ export default function UserCreateTicketPage() {
       setCreating(true);
       setError(null);
 
+      // Cleaned values to send.
       const safeTitle = sanitizeText(title, 200);
       const safeDetail = sanitizeText(detail, 2000);
       const safeTel = sanitizeText(telephone, 10); // เผื่อ safety อีกชั้น
 
+      // Multipart body: title, detail, optional telephone, and `pictures` files.
       const form = new FormData();
       form.append("title", safeTitle);
       form.append("detail", safeDetail);
@@ -68,6 +86,7 @@ export default function UserCreateTicketPage() {
 
       files.forEach((f) => form.append("pictures", f));
 
+      // Server response.
       const res = await fetch(`${API_BASE}/tickets`, {
         method: "POST",
         credentials: "include",
@@ -76,6 +95,7 @@ export default function UserCreateTicketPage() {
       if (!res.ok) {
         if (res.status === 413) {
           // Get max size from server header if available
+          // Largest file size allowed (shown in the message).
           const max = res.headers.get("X-Max-File-Size") || "10MB";
           setError(`413 ไฟล์ใหญ่เกินไป ส่งได้ไม่เกิน ${max}`);
         } else {
@@ -102,10 +122,12 @@ export default function UserCreateTicketPage() {
     }
   }
 
+  /** Leaves the form and goes back to the user's ticket list. */
   function handleCancel() {
     navigate("/user");
   }
 
+  /** Opens the file chooser (clicks the hidden file input). */
   function uploadFile() {
     fileInputRef.current?.click();
   }

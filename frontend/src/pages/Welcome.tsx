@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+/** Simple welcome page (/welcome) with a link back to the home page. */
 export default function Welcome() {
   return (
     <div className="utility-page">

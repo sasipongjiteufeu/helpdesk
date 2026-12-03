@@ -4,6 +4,7 @@ import { MdAdd, MdArrowBack, MdDelete, MdDoneAll, MdPersonAdd, MdPlayArrow } fro
 import AppHeaderBackend from "../components/AppHeaderBackend";
 import TicketConversation from "../components/TicketConversation";
 import AddTicketAgentModal from "../components/AddTicketAgentModal";
+import RepairFormPanel from "../components/RepairFormPanel";
 import { useRequireAuth } from "../hooks/useRequireAuth";
 import {
   API_BASE,
@@ -30,6 +31,7 @@ import {
 } from "../components/helpdesk-ui";
 import { PageSkeleton, TicketDetailSkeleton } from "../components/Skeleton";
 
+// Minimal info about a person attached to a ticket.
 interface TicketUserRef {
   id?: string;
   name?: string | null;
@@ -37,6 +39,7 @@ interface TicketUserRef {
   avatarUrl?: string | null;
 }
 
+// A ticket as returned by GET /tickets/:id (fields used by this page).
 interface Ticket {
   id: number;
   title: string;
@@ -51,31 +54,56 @@ interface Ticket {
   rating?: TicketRating | null;
 }
 
+/**
+ * Ticket detail page for agents (/agent/ticket/:id): ticket data with tags, status buttons, the user's rating (read-only),
+ * attachments, the primary agent and collaborators (add/remove), and the chat. What the agent may do depends on being admin,
+ * primary agent or an active collaborator (`canAct`); other agents see a notice that the owner must add them first.
+ */
 export default function AgentTicketInfoPage() {
+  // Logged-in user and whether the auth check is still running.
   const { user, loading: authLoading } = useRequireAuth();
+  // Ticket id from the URL.
   const { id } = useParams<{ id: string }>();
+  // Function to change page.
   const nav = useNavigate();
 
+  // The loaded ticket.
   const [ticket, setTicket] = useState<Ticket | null>(null);
+  // The ticket's pictures/files.
   const [attachments, setAttachments] = useState<TicketImageDto[]>([]);
+  // Active collaborators of the ticket.
   const [participants, setParticipants] = useState<TicketParticipant[]>([]);
+  // Tags of the ticket.
   const [tags, setTags] = useState<TicketTag[]>([]);
+  // True while the "add tag" text box is open.
   const [showTagInput, setShowTagInput] = useState(false);
+  // Text typed in the "add tag" box.
   const [tagInput, setTagInput] = useState("");
+  // True while a tag is being created.
   const [tagSaving, setTagSaving] = useState(false);
+  // Id of the tag being deleted.
   const [deletingTagId, setDeletingTagId] = useState<string | null>(null);
+  // True while the "add collaborator" popup is open.
   const [showAgentModal, setShowAgentModal] = useState(false);
+  // Id of the collaborator being removed.
   const [removingAgentId, setRemovingAgentId] = useState<string | null>(null);
+  // The status being saved (shows a spinner on that button), or null.
   const [statusSaving, setStatusSaving] = useState<TicketStatus | null>(null);
+  // True while the ticket loads.
   const [loading, setLoading] = useState(true);
+  // Error message shown in a banner, or null.
   const [error, setError] = useState<string | null>(null);
+  // Bumped after a repair form action so the chat reloads and shows the posted message.
+  const [conversationKey, setConversationKey] = useState(0);
 
+  /** Loads the ticket, its images, collaborators and tags in parallel (the last three failing is not fatal). */
   const loadTicket = useCallback(async () => {
     if (!id) return;
     try {
       setLoading(true);
       setError(null);
 
+      // Responses for the ticket and images, plus parsed collaborator and tag lists (null on failure).
       const [ticketRes, imageRes, participantData, tagData] = await Promise.all([
         fetch(`${API_BASE}/tickets/${id}`, { credentials: "include" }),
         fetch(`${API_BASE}/tickets/${id}/images`, { credentials: "include" }),
@@ -105,6 +133,7 @@ export default function AgentTicketInfoPage() {
     loadTicket();
   }, [loadTicket]);
 
+  /** Changes the ticket status (PATCH /tickets/:id/status), clears caches and reloads the ticket. */
   const handleStatusChange = useCallback(
     async (next: TicketStatus) => {
       if (!id) return;
@@ -129,8 +158,10 @@ export default function AgentTicketInfoPage() {
     [id],
   );
 
+  /** After confirmation, removes a collaborator from the ticket and reloads the collaborator list. */
   async function handleRemoveAgent(agentId?: string | null) {
     if (!id || !agentId || removingAgentId) return;
+    // True when the user clicked OK in the browser confirm box.
     const confirmed = window.confirm("นำผู้ร่วมดำเนินการออกจาก Ticket นี้หรือไม่?");
     if (!confirmed) return;
 
@@ -138,6 +169,7 @@ export default function AgentTicketInfoPage() {
       setRemovingAgentId(agentId);
       setError(null);
       await removeTicketAgent(id, agentId);
+      // Fresh collaborator list.
       const participantData = await postTicketParticipantsList(id, { page: 1, limit: 50 });
       setParticipants(participantData.items ?? []);
     } catch (e: any) {
@@ -147,22 +179,28 @@ export default function AgentTicketInfoPage() {
     }
   }
 
+  /** Reloads the collaborator list (called after the add-agent popup adds someone). */
   async function refreshParticipants() {
     if (!id) return;
+    // Fresh collaborator list.
     const participantData = await postTicketParticipantsList(id, { page: 1, limit: 50 });
     setParticipants(participantData.items ?? []);
   }
 
+  /** Creates a tag from the typed text, adds it to the list (replacing a duplicate) and closes the input. */
   async function handleCreateTag() {
     if (!id || tagSaving) return;
+    // Typed text without surrounding spaces.
     const value = tagInput.trim();
     if (!value) return;
 
     try {
       setTagSaving(true);
       setError(null);
+      // The tag as saved by the backend.
       const created = await createTicketTag(id, value);
       setTags((current) => {
+        // Current tags without one that has the same id as the new tag.
         const withoutDuplicate = current.filter((tag) => tag.id !== created.id);
         return [...withoutDuplicate, created];
       });
@@ -175,8 +213,10 @@ export default function AgentTicketInfoPage() {
     }
   }
 
+  /** After confirmation, deletes a tag (only when the backend says the user may) and removes it from the list. */
   async function handleDeleteTag(tag: TicketTag) {
     if (!id || !tag.canDelete || deletingTagId) return;
+    // True when the user clicked OK in the browser confirm box.
     const confirmed = window.confirm(`ลบ ${tag.displayName || `#${tag.name}`} หรือไม่?`);
     if (!confirmed) return;
 
@@ -196,19 +236,26 @@ export default function AgentTicketInfoPage() {
     return <PageSkeleton><TicketDetailSkeleton /></PageSkeleton>;
   }
 
+  // The user is an agent or admin.
   const isStaff = user.roles?.some((role) => role.name === "AGENT" || role.name === "ADMIN");
+  // The user is an admin.
   const isAdmin = user.roles?.some((role) => role.name === "ADMIN");
+  // The user is the primary assigned agent of this ticket.
   const isPrimaryAgent = ticket?.assignedTo?.id === user.id;
+  // The user is an active collaborator on this ticket.
   const isActiveParticipant = participants.some((participant) => participant.agent?.id === user.id);
+  // May change status and chat: admin, primary agent, collaborator, or any staff on an unassigned OPEN ticket.
   const canAct =
     Boolean(isAdmin) ||
     Boolean(isPrimaryAgent) ||
     Boolean(isActiveParticipant) ||
     (Boolean(isStaff) && ticket?.status === "OPEN" && !ticket?.assignedTo);
+  // May add/remove collaborators: only the primary agent, and not once the ticket is RESOLVED.
   const canManageParticipants =
     Boolean(isPrimaryAgent) &&
     Boolean(ticket?.assignedTo) &&
     ticket?.status !== "RESOLVED";
+  // Staff member on an assigned ticket who is not yet added: shows the "ask the owner to add you" notice.
   const waitingForInvite =
     Boolean(isStaff) &&
     Boolean(ticket?.assignedTo) &&
@@ -365,6 +412,13 @@ export default function AgentTicketInfoPage() {
                 </div>
               </section>
 
+              <RepairFormPanel
+                ticketId={ticket.id}
+                mode="agent"
+                currentUser={user}
+                onChanged={() => setConversationKey((key) => key + 1)}
+              />
+
               {(ticket.status === "RESOLVED" || ticket.rating) && (
                 <TicketRatingReadOnly
                   rating={ticket.rating}
@@ -447,7 +501,7 @@ export default function AgentTicketInfoPage() {
               </section>
             </div>
 
-            <TicketConversation ticketId={ticket.id} currentUser={user} canReply={canAct} />
+            <TicketConversation key={conversationKey} ticketId={ticket.id} currentUser={user} canReply={canAct} />
           </div>
         )}
       </div>

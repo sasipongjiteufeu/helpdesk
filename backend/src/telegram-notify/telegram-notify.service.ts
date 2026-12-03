@@ -3,15 +3,24 @@ import { Injectable, Logger } from '@nestjs/common';
 import axios, { AxiosError } from 'axios';
 import { Ticket } from 'src/ticket/entities/ticket.entity';
 
+/** Posts a message to a Telegram chat when a new ticket is created. */
 @Injectable()
 export class TelegramNotifyService {
+  // Writes status/errors to the Nest log.
   private readonly logger = new Logger(TelegramNotifyService.name);
 
+  // Secret token of the Telegram bot (from TELEGRAM_BOT_TOKEN).
   private readonly botToken = process.env.TELEGRAM_BOT_TOKEN;
+  // Chat/group id that receives the messages (from TELEGRAM_CHAT_ID).
   private readonly chatId = process.env.TELEGRAM_CHAT_ID;
+  // Base URL of the bot's API; empty when no token is configured.
   private readonly apiBase =
     this.botToken ? `https://api.telegram.org/bot${this.botToken}` : '';
 
+  /**
+   * Sends a plain-text message with the ticket number, title, detail, requester and status.
+   * Skipped (with a warning) when the token or chat id is missing; send errors are logged, not thrown.
+   */
   async notifyNewTicket(ticket: Ticket) {
     if (!this.botToken || !this.chatId) {
       this.logger.warn(
@@ -20,12 +29,17 @@ export class TelegramNotifyService {
       return;
     }
 
+    // Ticket number padded to 7 digits (e.g. 0000042).
     const ticketId = String(ticket.id).padStart(7, '0');
+    // Ticket title (fallback text if missing).
     const title = ticket.title ?? '(no title)';
+    // E-mail of the person who created the ticket.
     const requester = ticket.createdBy?.email ?? 'unknown';
+    // Problem description.
     const detail = ticket.detail
 
     // ✅ SIMPLE PLAIN TEXT (no Markdown, no HTML)
+    // Message body.
     const text =
       `🎫 New Helpdesk Ticket\n` +
       `ID: ${ticketId}\n` +

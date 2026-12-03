@@ -5,8 +5,11 @@ import AppHeaderBackend from "../components/AppHeaderBackend";
 import { FaExternalLinkAlt } from "react-icons/fa";
 import { PageSkeleton, SkeletonBox, SkeletonButton, SkeletonText } from "../components/Skeleton";
 
+/** Admin menu page (/admin): two cards linking to role assignment (/admin/roles) and statistics (/admin/stats). */
 export default function AdminPage() {
+  // Logged-in user and whether the auth check is still running.
   const { user, loading } = useRequireAuth();
+  // Function to change page.
   const nav = useNavigate();
 
   if (loading || !user) {

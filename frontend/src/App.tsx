@@ -14,7 +14,18 @@ import UserTicketInfoPage from "./pages/UserTicketInfoPage";
 import AdminPage from "./pages/Admin";
 import AdminAssignRolesPage from "./pages/AdminAssignRolesPage";
 import AdminStatsPage from "./pages/AdminStatsPage";
+import RepairFormUserPage from "./pages/RepairFormUserPage";
+import RepairFormReportPage from "./pages/RepairFormReportPage";
 
+/**
+ * Route table of the whole frontend:
+ *  public: / (queue overview), /login, /welcome, /forbidden
+ *  user:   /user, /user/create, /user/ticket/:id, /user/ticket/:id/repair-form
+ *  repair form report (owner, agents on the ticket, admin): /ticket/:id/repair-form/report
+ *  agent:  /agent, /agent/ticket/:id
+ *  admin:  /admin, /admin/roles, /admin/stats
+ * (Each page checks the user's role itself; the backend enforces permissions too.)
+ */
 export default function App() {
   return (
     <div className="helpdesk-app">
@@ -33,6 +44,8 @@ export default function App() {
       <Route path="/user" element={<User />} />
       <Route path="/user/create" element={<UserCreateTicketPage />} />
       <Route path="/user/ticket/:id" element={<UserTicketInfoPage />} />
+      <Route path="/user/ticket/:id/repair-form" element={<RepairFormUserPage />} />
+      <Route path="/ticket/:id/repair-form/report" element={<RepairFormReportPage />} />
 
       <Route path="/agent" element={<AgentTicketsPage />} />
       <Route path="/agent/ticket/:id" element={<AgentTicketInfoPage />} />

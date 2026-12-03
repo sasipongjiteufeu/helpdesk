@@ -1,4 +1,5 @@
 // src/pages/_RoleShell.tsx
+/** Placeholder page that shows one huge letter and a label (used only by the unused Agent.tsx). */
 export default function RoleShell({ letter, label }: { letter: string; label: string }) {
   return (
     <div style={{minHeight:'100dvh',display:'grid',placeItems:'center',background:'#0f172a',color:'#e2e8f0'}}>

@@ -15,6 +15,7 @@ import {
 } from "../components/helpdesk-ui";
 import { MobileCardListSkeleton, PageSkeleton, TableSkeleton } from "../components/Skeleton";
 
+// Filter names the backend understands (POST /tickets/filter). Several can be active at once; a ticket matching ANY of them is shown.
 type AppliedFilter =
   | "OPEN"
   | "IN_PROGRESS"
@@ -24,6 +25,7 @@ type AppliedFilter =
   | "IN_PROGRESS_BY_ME"
   | "ALL";
 
+// A ticket row in the agent queue, with people, collaborators and unread-chat info.
 interface Ticket {
   id: number;
   title: string;
@@ -42,6 +44,7 @@ interface Ticket {
   }>;
 }
 
+// Response of POST /tickets/filter: one page of tickets plus paging info.
 interface FilterResponse {
   items: Ticket[];
   total: number;
@@ -49,14 +52,17 @@ interface FilterResponse {
   limit: number;
 }
 
+// What to load: active filters, the search text and the page number.
 interface FetchTicketsOptions {
   filters: AppliedFilter[];
   searchTerm: string;
   page: number;
 }
 
+// Tickets per page.
 const PAGE_SIZE = 20;
 
+// The filter buttons shown above the table (key sent to the backend + Thai label).
 const FILTERS: Array<{ key: AppliedFilter; label: string }> = [
   { key: "ALL", label: "ทั้งหมด" },
   { key: "OPEN", label: STATUS_LABELS.OPEN },
@@ -66,9 +72,15 @@ const FILTERS: Array<{ key: AppliedFilter; label: string }> = [
   { key: "FINISHED_BY_ME", label: "ปิดงานโดยฉัน" },
 ];
 
+/**
+ * Builds the page-number buttons: all pages when 7 or fewer, otherwise first, last, the pages around the current one
+ * and "ellipsis" markers for the gaps (e.g. 1 ... 4 5 6 ... 20).
+ */
 function buildPaginationItems(currentPage: number, totalPages: number) {
   if (totalPages <= 7) return Array.from({ length: totalPages }, (_, index) => index + 1);
+  // Result list, starting with page 1.
   const items: Array<number | "ellipsis-left" | "ellipsis-right"> = [1];
+  // First and last page of the window around the current page.
   const start = Math.max(2, currentPage - 1);
   const end = Math.min(totalPages - 1, currentPage + 1);
   if (start > 2) items.push("ellipsis-left");
@@ -78,12 +90,17 @@ function buildPaginationItems(currentPage: number, totalPages: number) {
   return items;
 }
 
+/**
+ * Describes the current agent's role on a ticket: "เจ้าหน้าที่หลัก" (primary agent), "ผู้ร่วมดำเนินการ" (collaborator) or
+ * "รอเจ้าของเพิ่ม" (in progress by someone else, waiting to be added). Returns null when not relevant.
+ */
 function getAgentWorkLabel(ticket: Ticket, userId?: string) {
   if (!userId) return null;
   if (ticket.assignedTo?.id === userId) {
     return { label: "เจ้าหน้าที่หลัก", className: "bg-emerald-50 text-emerald-800 border-emerald-200" };
   }
 
+  // True when the agent is an active collaborator.
   const isParticipant = ticket.participants?.some(
     (participant) => participant.isActive && participant.agent?.id === userId,
   );
@@ -98,7 +115,9 @@ function getAgentWorkLabel(ticket: Ticket, userId?: string) {
   return null;
 }
 
+/** Small colored badge showing the agent's role on the ticket (nothing when there is none). */
 function AgentWorkBadge({ ticket, userId }: { ticket: Ticket; userId?: string }) {
+  // Label and color for the badge, or null.
   const badge = getAgentWorkLabel(ticket, userId);
   if (!badge) return null;
   return (
@@ -113,8 +132,11 @@ function AgentWorkBadge({ ticket, userId }: { ticket: Ticket; userId?: string })
   );
 }
 
+/** Pulsing red badge with the number of unread chat messages ("99+" above 99, "!" when unread but uncounted); nothing when all read. */
 function UnreadBadge({ ticket }: { ticket: Ticket }) {
+  // Number of unread messages.
   const count = ticket.unreadMessageCount ?? 0;
+  // True when the badge should be displayed.
   const shouldShow = count > 0 || ticket.hasUnreadMessages;
   if (!shouldShow) return null;
 
@@ -125,6 +147,7 @@ function UnreadBadge({ ticket }: { ticket: Ticket }) {
   );
 }
 
+/** A rounded toggle button for one filter; filled blue when `active`. */
 function FilterChip({
   label,
   active,
@@ -150,30 +173,51 @@ function FilterChip({
   );
 }
 
+/**
+ * Agent queue page (/agent): all tickets with filter chips, search box, status dropdown per ticket, unread-chat highlighting and
+ * paging. Starts on the OPEN + IN_PROGRESS filters and refreshes every 60 seconds.
+ */
 export default function AgentTicketsPage() {
+  // Logged-in user and whether the auth check is still running.
   const { user, loading: authLoading } = useRequireAuth();
+  // Function to change page.
   const nav = useNavigate();
 
+  // Tickets of the current page.
   const [tickets, setTickets] = useState<Ticket[]>([]);
+  // True while the list loads.
   const [loading, setLoading] = useState(true);
+  // Error message shown in a banner, or null.
   const [error, setError] = useState<string | null>(null);
+  // The active filters.
   const [selectedFilters, setSelectedFilters] = useState<AppliedFilter[]>([
     "OPEN",
     "IN_PROGRESS",
   ]);
+  // Id of the ticket whose status is being saved (its dropdown is disabled meanwhile).
   const [savingId, setSavingId] = useState<number | null>(null);
+  // Text typed in the search box.
   const [search, setSearch] = useState("");
+  // Current page (1-based).
   const [page, setPage] = useState(1);
+  // Total number of tickets matching the filters (all pages).
   const [total, setTotal] = useState(0);
 
+  // Number of pages (at least 1).
   const totalPages = useMemo(() => Math.max(1, Math.ceil(total / PAGE_SIZE)), [total]);
+  // Page buttons to show (with ellipsis for long lists).
   const paginationItems = useMemo(() => buildPaginationItems(page, totalPages), [page, totalPages]);
 
+  /**
+   * Loads one page of tickets (POST /tickets/filter; cached 10 s) and stores items, total and page. If the requested page is
+   * past the last page (e.g. after a filter change) it loads the last page instead.
+   */
   const fetchTickets = useCallback(
     async function loadTickets({ filters, searchTerm, page: nextPage }: FetchTicketsOptions) {
       try {
         setLoading(true);
         setError(null);
+        // Search text without surrounding spaces.
         const trimmedSearch = searchTerm.trim();
         const { data } = await cachedJsonFetch<FilterResponse>(`${API_BASE}/tickets/filter`, {
           method: "POST",
@@ -187,6 +231,7 @@ export default function AgentTicketsPage() {
           }),
         }, 10);
 
+        // Total tickets and page count reported by the backend.
         const nextTotal = data.total ?? 0;
         const nextTotalPages = Math.max(1, Math.ceil(nextTotal / PAGE_SIZE));
         if (nextPage > nextTotalPages) {
@@ -205,6 +250,7 @@ export default function AgentTicketsPage() {
     [],
   );
 
+  // Reloads page 1 300 ms after the search text or filters change (debounce while typing).
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchTickets({ filters: selectedFilters, searchTerm: search, page: 1 });
@@ -212,6 +258,7 @@ export default function AgentTicketsPage() {
     return () => clearTimeout(timer);
   }, [fetchTickets, search, selectedFilters]);
 
+  // Reloads the current page every 60000 ms (1 minute); stopped when the page is left.
   useEffect(() => {
     const intervalId = setInterval(() => {
       fetchTickets({ filters: selectedFilters, searchTerm: search, page });
@@ -219,11 +266,14 @@ export default function AgentTicketsPage() {
     return () => clearInterval(intervalId);
   }, [fetchTickets, page, search, selectedFilters]);
 
+  /** Turns one filter on/off. "ALL" clears the others; removing the last filter falls back to "ALL". Resets to page 1. */
   function toggleFilter(key: AppliedFilter) {
     setPage(1);
     setSelectedFilters((current) => {
       if (key === "ALL") return ["ALL"];
+      // Current filters without "ALL" (it cannot be combined).
       const withoutAll = current.filter((item) => item !== "ALL");
+      // Filters after the toggle.
       const next = withoutAll.includes(key)
         ? withoutAll.filter((item) => item !== key)
         : [...withoutAll, key];
@@ -231,6 +281,7 @@ export default function AgentTicketsPage() {
     });
   }
 
+  /** Changes a ticket's status (PATCH /tickets/:id/status), clears caches and reloads the list; shows an error banner on failure. */
   const handleStatusChange = useCallback(
     async (id: number, next: TicketStatus) => {
       try {
@@ -255,6 +306,7 @@ export default function AgentTicketsPage() {
     [fetchTickets, page, search, selectedFilters],
   );
 
+  /** Reloads the current page (refresh button / banner retry). */
   function refresh() {
     fetchTickets({ filters: selectedFilters, searchTerm: search, page });
   }
