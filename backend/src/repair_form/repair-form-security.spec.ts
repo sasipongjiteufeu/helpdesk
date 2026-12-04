@@ -319,7 +319,7 @@ describe('RepairFormService: edit requests', () => {
     expect(view.pendingRequest).toBeNull();
     expect(requests[0]).toMatchObject({ status: 'APPROVED', resultVersionNo: 3, decisionNote: 'ตรวจสอบแล้ว' });
     expect(ticketMessages.createForTicket).toHaveBeenLastCalledWith(
-      PRIMARY, 7, { message: expect.stringContaining('/user/ticket/7') }, undefined,
+      PRIMARY, 7, { message: expect.stringContaining('/ticket/7/repair-form/report') }, undefined,
     );
     await expect(service.approveEditRequest(PRIMARY, 7, pendingRequest!.id, {})).rejects.toThrow(ConflictException);
   });
@@ -340,7 +340,7 @@ describe('RepairFormService: edit requests', () => {
     expect(versions).toHaveLength(2);
     expect(requests[0]).toMatchObject({ status: 'REJECTED', decisionNote: 'ข้อมูลเดิมถูกต้อง' });
     expect(ticketMessages.createForTicket).toHaveBeenLastCalledWith(
-      PRIMARY, 7, { message: expect.stringContaining('ข้อมูลเดิมถูกต้อง') }, undefined,
+      PRIMARY, 7, { message: expect.stringMatching(/ข้อมูลเดิมถูกต้อง[\s\S]*\/ticket\/7\/repair-form\/report/) }, undefined,
     );
     expect((await service.getForTicket(OWNER, 7)).repairForm?.snapshot?.user.phoneTel).toBe('0812345678');
   });

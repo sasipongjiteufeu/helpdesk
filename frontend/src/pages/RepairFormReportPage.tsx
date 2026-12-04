@@ -152,9 +152,10 @@ export default function RepairFormReportPage() {
               <Line th="รายละเอียดปัญหา/อาการเสีย" en="Problem details">
                 {s.ticket.title} — {clamp(s.ticket.detail, 500)}
               </Line>
+              {/* The requester signs by hand: every line stays blank, with no printed name. */}
               <div className="rf-sign">
                 <div>ลงชื่อ (Sign) <Blank className="rf-sign-blank" /></div>
-                <div>( <Blank className="rf-sign-name">{s.ticket.requesterName}</Blank> )</div>
+                <div>( <Blank className="rf-sign-name" /> )</div>
                 <div>วันที่ (Date) <Blank className="rf-sign-date" /></div>
               </div>
             </div>

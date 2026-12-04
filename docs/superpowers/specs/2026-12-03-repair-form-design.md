@@ -89,7 +89,7 @@ This replaces the earlier rule that "both sides can edit until the ticket is RES
 **Other**
 - A ticket that has a repair form can't be deleted, not even by an admin: 409 "Ticket นี้มีใบแจ้งซ่อมที่ลงนามแล้ว ไม่สามารถลบได้". Signed records are not destroyed.
 - Chat messages are posted when the form is created (to the user, with the link), when a request is made (to the agent) and when it is decided (to the user). No email or Telegram.
-- The signature line on the user's side of the report (Section 2) stays blank, to be signed by hand if needed.
+- The requester's signature block in Section 2 is printed completely blank (no name in the brackets), to be signed by hand. Approve/reject chat messages link to the printable report.
 - Not included: automatic status change from "complete / not complete", and certified signatures.
 
 ## Backend

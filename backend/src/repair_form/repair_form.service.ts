@@ -300,7 +300,7 @@ export class RepairFormService {
     await this.postChat(
       user,
       ticketId,
-      `ยืนยันการแก้ไขใบแจ้งซ่อมแล้ว (ฉบับที่ ${versionNo})${dto.note ? `\nหมายเหตุ: ${dto.note}` : ''}\n${this.frontendBase()}/user/ticket/${ticketId}`,
+      `ยืนยันการแก้ไขใบแจ้งซ่อมแล้ว (ฉบับที่ ${versionNo})${dto.note ? `\nหมายเหตุ: ${dto.note}` : ''}\n${this.frontendBase()}/ticket/${ticketId}/repair-form/report`,
     );
     return this.getForTicket(user, ticketId);
   }
@@ -320,7 +320,7 @@ export class RepairFormService {
     await this.postChat(
       user,
       ticketId,
-      `ไม่ยืนยันคำขอแก้ไขใบแจ้งซ่อม${dto.note ? `\nหมายเหตุ: ${dto.note}` : ''}\n${this.frontendBase()}/user/ticket/${ticketId}`,
+      `ไม่ยืนยันคำขอแก้ไขใบแจ้งซ่อม${dto.note ? `\nหมายเหตุ: ${dto.note}` : ''}\n${this.frontendBase()}/ticket/${ticketId}/repair-form/report`,
     );
     return this.getForTicket(user, ticketId);
   }
